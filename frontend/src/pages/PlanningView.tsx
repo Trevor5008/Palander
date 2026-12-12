@@ -1,50 +1,39 @@
 import { useState } from "react";
-import { PlanningObjectivesTab } from "../components/planning/PlanningObjectivesTab";
-import { PlanningProgress } from "../components/planning/PlanningProgress";
-import { PlanningWeeklyReview } from "../components/planning/PlanningWeeklyReview";
-import { startOfWeek } from "../utils/date";
-
-type PlanningTab = "objectives" | "weekly" | "progress";
+import { CoPilotWorkspacePane } from "../components/planning/CoPilotWorkspacePane";
+import { LiveObjectivesBoard } from "../components/planning/LiveObjectivesBoard";
+import {
+  PlanningMobileToggle,
+  type PlanningMobilePane,
+} from "../components/planning/PlanningMobileToggle";
+import { useAgentWorkspaceState } from "../hooks/useAgentWorkspaceState";
 
 export function PlanningView() {
-  const [tab, setTab] = useState<PlanningTab>("objectives");
-  const [weekStart, setWeekStart] = useState(() => startOfWeek(new Date()));
+  const [mobilePane, setMobilePane] = useState<PlanningMobilePane>("board");
+  const agent = useAgentWorkspaceState();
 
   return (
-    <section className="mx-auto max-w-3xl space-y-6">
-      <header>
-        <h2 className="text-3xl text-text">Planning</h2>
+    <section className="flex min-h-0 flex-1 flex-col gap-3 overflow-hidden">
+      <header className="shrink-0">
+        <h1 className="text-3xl text-text">Planning</h1>
         <p className="mt-1 text-sm text-text-muted">
-          Objectives, weekly domain review, and progress history for your execution model.
+          Live objectives and Co-Pilot—stage changes in the diff manifest before applying.
         </p>
       </header>
 
-      <nav className="flex gap-1 rounded-lg border border-border bg-bg p-1 text-sm">
-        {(
-          [
-            ["objectives", "Objectives"],
-            ["weekly", "Weekly review"],
-            ["progress", "Progress"],
-          ] as const
-        ).map(([id, label]) => (
-          <button
-            key={id}
-            type="button"
-            onClick={() => setTab(id)}
-            className={`btn-chrome flex-1 rounded-md px-3 py-2 text-sm transition-colors ${
-              tab === id ? "bg-surface text-text shadow-sm" : "text-text-muted hover:text-text"
-            }`}
-          >
-            {label}
-          </button>
-        ))}
-      </nav>
+      <PlanningMobileToggle value={mobilePane} onChange={setMobilePane} />
 
-      {tab === "objectives" && <PlanningObjectivesTab />}
-      {tab === "weekly" && (
-        <PlanningWeeklyReview weekStart={weekStart} onWeekChange={setWeekStart} />
-      )}
-      {tab === "progress" && <PlanningProgress />}
+      <div className="grid min-h-0 flex-1 grid-cols-1 overflow-hidden rounded-lg border border-border bg-surface md:grid-cols-2">
+        <div
+          className={`min-h-0 overflow-hidden ${mobilePane === "board" ? "flex" : "hidden"} md:flex`}
+        >
+          <LiveObjectivesBoard />
+        </div>
+        <div
+          className={`min-h-0 overflow-hidden ${mobilePane === "copilot" ? "flex flex-col" : "hidden"} md:flex md:flex-col`}
+        >
+          <CoPilotWorkspacePane {...agent} />
+        </div>
+      </div>
     </section>
   );
 }

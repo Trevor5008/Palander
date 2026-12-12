@@ -2,11 +2,7 @@ import { Route, Routes, useLocation } from "react-router-dom";
 import { Header } from "./components/Header";
 import { ProtectedRoute } from "./components/ProtectedRoute";
 import { DailyRedirect } from "./components/DailyRedirect";
-import {
-    isCalendarPath,
-    isDailyWorkspacePath,
-    LAYOUT_HEADER_OFFSET,
-} from "./constants/layout";
+import { isViewportHeightWorkspacePath, LAYOUT_HEADER_OFFSET } from "./constants/layout";
 import { useLayoutWidth } from "./hooks/useLayoutWidth";
 import { CalendarView } from "./pages/CalendarView";
 import { WeeklyView } from "./pages/WeeklyView";
@@ -17,9 +13,7 @@ import { LoginView } from "./pages/LoginView";
 function AppShell({ children }: { children: React.ReactNode }) {
     const { pathname } = useLocation();
     const widthClass = useLayoutWidth();
-    const isCalendar = isCalendarPath(pathname);
-    const isDailyWorkspace = isDailyWorkspacePath(pathname);
-    const useViewportHeight = isCalendar || isDailyWorkspace;
+    const useViewportHeight = isViewportHeightWorkspacePath(pathname);
 
     return (
         <div className="min-h-screen bg-bg text-text">

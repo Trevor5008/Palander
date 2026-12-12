@@ -54,7 +54,7 @@ Engineering narrative (portfolio source): [`docs/portfolio-case-study.md`](docs/
 
 ## Design
 
-Routes: **Daily** `/`, **Planning** `/planning`, **Weekly** `/weekly`, **Monthly** `/monthly` (optional shared `?date=YYYY-MM-DD`).
+Routes: **Daily** `/`, **Planning** `/planning` (live objectives board + Co-Pilot/diff shell), **Weekly** `/weekly`, **Monthly** `/monthly` (optional shared `?date=YYYY-MM-DD`).
 
 | Doc | Contents |
 |-----|----------|
@@ -66,6 +66,7 @@ Routes: **Daily** `/`, **Planning** `/planning`, **Weekly** `/weekly`, **Monthly
 | [`demo/walkthrough.md`](docs/demo/walkthrough.md) | Seeded demo, screenshots, and capture notes |
 | [`portfolio-case-study.md`](docs/portfolio-case-study.md) | Evidence-linked engineering case study (portfolio source) |
 | [`planning/sprint-2-draft.md`](docs/planning/sprint-2-draft.md) | Sprint 2 Daily Workspace draft (not committed to GitHub issues) |
+| [`planning/interim-2026-12-agent-shell.md`](docs/planning/interim-2026-12-agent-shell.md) | Interim Planning Co-Pilot UI shell (Dec 2026) |
 
 Release history: [`CHANGELOG.md`](CHANGELOG.md).
 
