@@ -18,10 +18,12 @@ export function buildMonthGrid(viewDate: Date, today: Date = new Date()): Calend
 
   const cells: CalendarCell[] = [];
 
+  // Leading cells show the previous month's trailing day numbers (dimmed in the UI).
+  const daysInPrevMonth = new Date(year, month, 0).getDate();
   for (let i = 0; i < firstWeekday; i++) {
     cells.push({
       key: `${year}-${month}-pad-before-${i}`,
-      day: null,
+      day: daysInPrevMonth - firstWeekday + 1 + i,
       isCurrentMonth: false,
       isToday: false,
     });
@@ -40,8 +42,8 @@ export function buildMonthGrid(viewDate: Date, today: Date = new Date()): Calend
   let trailing = 0;
   while (cells.length % 7 !== 0) {
     cells.push({
-      key: `${year}-${month}-pad-after-${trailing++}`,
-      day: null,
+      key: `${year}-${month}-pad-after-${trailing}`,
+      day: ++trailing,
       isCurrentMonth: false,
       isToday: false,
     });

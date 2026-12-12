@@ -45,7 +45,7 @@ export function DateNavBar({
         <button
           type="button"
           onClick={onToday}
-          className="font-display ml-1 rounded border border-border px-3 py-1 text-sm text-today hover:bg-bg"
+          className="ml-1 rounded border border-border px-3 py-1 text-sm font-medium text-today hover:bg-bg"
         >
           Today
         </button>

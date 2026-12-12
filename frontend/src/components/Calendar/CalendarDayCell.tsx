@@ -24,7 +24,7 @@ export function CalendarDayCell({
   onEditTask,
   onCreateForDay,
 }: CalendarDayCellProps) {
-  const isInteractive = cell.day !== null && onCreateForDay;
+  const isInteractive = cell.isCurrentMonth && onCreateForDay;
   const MAX_VISIBLE = 4;
   type Row = { kind: "event" | "task"; key: string; label: string; domainId: number | null | undefined; onEdit: () => void };
   const rows: Row[] = [
@@ -65,7 +65,7 @@ export function CalendarDayCell({
     >
       {cell.day !== null && (
         <span
-          className={`font-display mb-1 block shrink-0 text-[17px] leading-none ${cell.isToday ? "text-today" : "text-text-muted"}`}
+          className={`font-display mb-1 block shrink-0 text-[17px] leading-none ${cell.isToday ? "text-today" : cell.isCurrentMonth ? "text-text-muted" : "text-text-muted/40"}`}
         >
           {cell.day}
         </span>
