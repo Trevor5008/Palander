@@ -93,33 +93,33 @@ body {
   font-weight: 400;
 }
 
+/* Small section labels — Inter caps (Gochi Hand is unreadable at this size) */
 @utility type-section {
-  font-family: var(--font-display);
+  font-family: var(--font-sans);
   text-transform: uppercase;
-  letter-spacing: 0.02em;
-  font-weight: 400;
-  font-size: 0.75rem;
+  letter-spacing: 0.06em;
+  font-weight: 500;
+  font-size: 0.6875rem;
   line-height: 1rem;
   color: var(--color-text-muted);
 }
 
-/* Time gutter on week/day timelines — Gochi, muted */
+/* Time gutter on week/day timelines — Inter, muted */
 @utility type-timeline-hour {
-  font-family: var(--font-display);
-  text-transform: uppercase;
-  letter-spacing: 0.02em;
+  font-family: var(--font-sans);
+  letter-spacing: 0;
   font-weight: 400;
-  font-size: 0.75rem;
+  font-size: 0.6875rem;
   line-height: 1rem;
   color: var(--color-text-muted);
   font-variant-numeric: tabular-nums;
 }
 
+/* Buttons and controls — Inter. Gochi Hand is reserved for the logo, page titles,
+   domain section headings, weekday headers and day numbers (16px and up). */
 @utility btn-chrome {
-  font-family: var(--font-display);
-  text-transform: uppercase;
-  letter-spacing: 0.02em;
-  font-weight: 400;
+  font-family: var(--font-sans);
+  font-weight: 500;
 }
 
 @utility shadow-tile {

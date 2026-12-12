@@ -60,12 +60,16 @@ export function CalendarHeader({
           <button
             type="button"
             onClick={onToday}
-            className="font-display rounded border border-border px-3 py-1 text-sm text-today hover:bg-bg"
+            className="rounded border border-border px-3 py-1 text-sm font-medium text-today hover:bg-bg"
           >
             Today
           </button>
         </div>
-        <span className="text-sm text-text-muted">API: {apiStatus}</span>
+        {apiStatus !== "ok" && apiStatus !== "checking…" && (
+          <span role="status" className="rounded bg-danger-muted px-2 py-0.5 text-sm text-danger">
+            API {apiStatus}
+          </span>
+        )}
       </div>
       <div className="mb-3 flex shrink-0 items-center justify-end gap-2">
         {onImportSchedule && (

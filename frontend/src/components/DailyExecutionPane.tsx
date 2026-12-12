@@ -84,7 +84,7 @@ function TaskRow({
             type="button"
             disabled={busy}
             onClick={() => patch({ status: "completed" })}
-            className="btn-chrome rounded bg-today px-2 py-1 text-sm text-bg hover:brightness-110 disabled:opacity-50"
+            className="btn-chrome rounded border border-today/60 px-2 py-1 text-sm text-today hover:bg-today/10 disabled:opacity-50"
           >
             Complete
           </button>

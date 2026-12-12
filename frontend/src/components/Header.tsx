@@ -10,7 +10,7 @@ const AVATAR_PLACEHOLDER_SRC = "/placeholders/avatar.svg";
 
 function navLinkClass({ isActive }: { isActive: boolean }) {
   return [
-    "font-display rounded-md px-2.5 py-1 text-sm transition-colors",
+    "rounded-md px-2.5 py-1 text-sm font-medium transition-colors",
     isActive
       ? "bg-nav-active-bg text-nav-active-text"
       : "text-text-muted hover:bg-surface hover:text-today",
@@ -54,7 +54,7 @@ export function Header({ widthClass = LAYOUT_WIDTH_DEFAULT }: HeaderProps) {
         <h1 className="text-2xl text-text">Palander</h1>
         <time
           dateTime={now.toISOString()}
-          className="font-display text-lg tabular-nums tracking-wide text-text"
+          className="text-base font-medium tabular-nums text-text"
           aria-live="off"
         >
           {clockLabel}

@@ -30,7 +30,10 @@ export function CalendarGrid({
 }: CalendarGridProps) {
   // Render the Calendar Grid component
   return (
-    <div className="grid min-h-0 flex-1 grid-cols-7 grid-rows-[auto_repeat(6,minmax(0,1fr))] overflow-hidden rounded-lg border border-border bg-surface">
+    <div
+      className="grid min-h-0 flex-1 grid-cols-7 overflow-hidden rounded-lg border border-border bg-surface"
+      style={{ gridTemplateRows: `auto repeat(${Math.ceil(cells.length / 7)}, minmax(0, 1fr))` }}
+    >
       {/* Render the Calendar Weekday Labels */}
       {WEEKDAY_LABELS.map((day) => (
         <CalendarWeekdayLabel key={day} label={day} />
