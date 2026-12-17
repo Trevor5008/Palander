@@ -83,7 +83,9 @@ export function DayTimeline({
         <div className="flex flex-wrap gap-2 border-b border-border px-4 py-2">
           {dayTasks.map((task) => {
             const colors = getDomainClassesById(task.domain_id, domains);
-            const obj = objectiveLabels(task.objective_ids ?? []);
+            const obj = objectiveLabels(
+              task.objective_id != null ? [task.objective_id] : [],
+            );
             return (
               <button
                 key={`${task.id}-${task.occurrence_date ?? task.planned_for}`}

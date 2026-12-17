@@ -57,18 +57,15 @@ Requires a running Postgres on `localhost:5432` with database `palander` (see [R
 
 ```bash
 cd backend
-python -m venv .venv
-```
-
-Activate: macOS/Linux `source .venv/bin/activate`; Windows PowerShell `.\.venv\Scripts\Activate.ps1`.
-
-```bash
-pip install -r requirements-dev.txt
 cp .env.example .env
+pip install -r requirements-dev.txt
 alembic upgrade head
-pytest
 uvicorn app.main:app --reload
 ```
+
+(`pip` in a Python 3.12+ environment of your choice.)
+
+Backend tests from repo root (SQLite; not Docker): `./scripts/test-backend.sh`
 
 In another terminal, use the [frontend steps](#path-a--docker-compose-recommended) above.
 
@@ -77,8 +74,8 @@ In another terminal, use the [frontend steps](#path-a--docker-compose-recommende
 From a clean clone with tools installed:
 
 ```bash
-cd backend && pytest
-cd ../frontend && npm ci && npm test && npm run build
+./scripts/test-backend.sh
+cd frontend && npm ci && npm test && npm run build
 docker compose up -d --build --wait && curl -f http://localhost:8000/health
 ```
 

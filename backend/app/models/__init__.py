@@ -1,5 +1,6 @@
-from app.models.associations import event_objectives, task_objectives
+from app.models.associations import event_objectives
 from app.models.domain import Domain
+from app.models.energy_log import EnergyLog
 from app.models.event import Event
 from app.models.event_occurrence_exception import EventOccurrenceException
 from app.models.objective import Objective
@@ -15,8 +16,8 @@ __all__ = [
     "Reminder",
     "Objective",
     "Domain",
+    "EnergyLog",
     "TaskOccurrence",
     "EventOccurrenceException",
-    "task_objectives",
     "event_objectives",
 ]

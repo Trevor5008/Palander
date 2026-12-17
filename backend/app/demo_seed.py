@@ -68,14 +68,14 @@ def seed(session: Session, user_id: int) -> None:
 
     obj_portfolio = Objective(
         title="Portfolio case study",
-        target_date=datetime(2026, 12, 1, 12, 0, 0),
+        target_date=date(2026, 12, 1),
         status="active",
         domain_id=career_id,
         user_id=user_id,
     )
     obj_semester = Objective(
         title="Semester rhythm",
-        target_date=datetime(2026, 12, 15, 12, 0, 0),
+        target_date=date(2026, 12, 15),
         status="active",
         domain_id=school_id,
         user_id=user_id,
@@ -97,8 +97,8 @@ def seed(session: Session, user_id: int) -> None:
         overdue_policy="keep_overdue",
         domain_id=career_id,
         user_id=user_id,
+        objective_id=obj_portfolio.id,
     )
-    recurring_task.objectives.append(obj_portfolio)
 
     today_task = Task(
         name="Ship demo walkthrough",
@@ -109,8 +109,8 @@ def seed(session: Session, user_id: int) -> None:
         overdue_policy="keep_overdue",
         domain_id=career_id,
         user_id=user_id,
+        objective_id=obj_portfolio.id,
     )
-    today_task.objectives.append(obj_portfolio)
 
     completed_task = Task(
         name="Morning review",
@@ -122,8 +122,8 @@ def seed(session: Session, user_id: int) -> None:
         overdue_policy="keep_overdue",
         domain_id=school_id,
         user_id=user_id,
+        objective_id=obj_semester.id,
     )
-    completed_task.objectives.append(obj_semester)
 
     planning_task = Task(
         name="Weekly planning block",
@@ -134,8 +134,8 @@ def seed(session: Session, user_id: int) -> None:
         overdue_policy="keep_overdue",
         domain_id=career_id,
         user_id=user_id,
+        objective_id=obj_portfolio.id,
     )
-    planning_task.objectives.append(obj_portfolio)
 
     session.add_all([recurring_task, today_task, completed_task, planning_task])
 

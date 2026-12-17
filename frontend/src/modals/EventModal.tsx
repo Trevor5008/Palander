@@ -85,6 +85,7 @@ export function EventModal({
   const [title, setTitle] = useState("");
   const [domain, setDomain] = useState<Domain>("career");
   const [objectiveIds, setObjectiveIds] = useState<number[]>([]);
+  const [taskObjectiveId, setTaskObjectiveId] = useState<number | null>(null);
   const [estimatedDurationMinutes, setEstimatedDurationMinutes] = useState("");
   const [overduePolicy, setOverduePolicy] = useState<TaskOverduePolicy>("keep_overdue");
   const [editScope, setEditScope] = useState<RecurrenceEditScope>("occurrence");
@@ -194,7 +195,8 @@ export function EventModal({
       setEntryType("task");
       setTitle(form.title);
       setDomain(form.domain);
-      setObjectiveIds(form.objectiveIds);
+      setObjectiveIds([]);
+      setTaskObjectiveId(form.objectiveId);
       setPlannedDate(form.plannedDate);
       setDueDate(form.dueDate);
       setStartTime(form.dueTime);
@@ -223,6 +225,7 @@ export function EventModal({
     setPlannedDate(day);
     setDueDate(day);
     setObjectiveIds([]);
+    setTaskObjectiveId(null);
     setEstimatedDurationMinutes("");
     setOverduePolicy("keep_overdue");
     setIsRecurring(false);
@@ -319,7 +322,7 @@ export function EventModal({
           plannedDate,
           dueDate,
           dueTime: startTime,
-          objectiveIds,
+          objectiveId: taskObjectiveId,
           linkedEventId,
           isRecurring,
           recurrenceFreq,
@@ -449,6 +452,7 @@ export function EventModal({
                 onChange={(e) => {
                   setDomain(e.target.value as Domain);
                   setObjectiveIds([]);
+                  setTaskObjectiveId(null);
     setEstimatedDurationMinutes("");
     setOverduePolicy("keep_overdue");
     setIsRecurring(false);
@@ -465,29 +469,49 @@ export function EventModal({
             </div>
 
             <div>
-              <span className="mb-1 block text-text-muted">Objectives (optional)</span>
-              <div className="max-h-28 space-y-1 overflow-y-auto rounded-md border border-border p-2">
-                {objectivesForDomain.length === 0 ? (
-                  <p className="text-xs text-text-muted">None in this domain</p>
-                ) : (
-                  objectivesForDomain.map((obj) => (
-                    <label key={obj.id} className="flex items-center gap-2 text-xs">
-                      <input
-                        type="checkbox"
-                        checked={objectiveIds.includes(obj.id)}
-                        onChange={(e) => {
-                          setObjectiveIds((current) =>
-                            e.target.checked
-                              ? [...current, obj.id]
-                              : current.filter((id) => id !== obj.id),
-                          );
-                        }}
-                      />
+              <span className="mb-1 block text-text-muted">
+                {entryType === "event" ? "Objectives (optional)" : "Objective (optional)"}
+              </span>
+              {entryType === "event" ? (
+                <div className="max-h-28 space-y-1 overflow-y-auto rounded-md border border-border p-2">
+                  {objectivesForDomain.length === 0 ? (
+                    <p className="text-xs text-text-muted">None in this domain</p>
+                  ) : (
+                    objectivesForDomain.map((obj) => (
+                      <label key={obj.id} className="flex items-center gap-2 text-xs">
+                        <input
+                          type="checkbox"
+                          checked={objectiveIds.includes(obj.id)}
+                          onChange={(e) => {
+                            setObjectiveIds((current) =>
+                              e.target.checked
+                                ? [...current, obj.id]
+                                : current.filter((id) => id !== obj.id),
+                            );
+                          }}
+                        />
+                        {obj.title}
+                      </label>
+                    ))
+                  )}
+                </div>
+              ) : (
+                <select
+                  className="w-full rounded-md border border-border px-3 py-2 text-sm"
+                  value={taskObjectiveId ?? ""}
+                  onChange={(e) => {
+                    const raw = e.target.value;
+                    setTaskObjectiveId(raw === "" ? null : Number(raw));
+                  }}
+                >
+                  <option value="">None</option>
+                  {objectivesForDomain.map((obj) => (
+                    <option key={obj.id} value={obj.id}>
                       {obj.title}
-                    </label>
-                  ))
-                )}
-              </div>
+                    </option>
+                  ))}
+                </select>
+              )}
             </div>
 
             {entryType === "event" ? (

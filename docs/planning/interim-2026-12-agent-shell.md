@@ -16,6 +16,10 @@
 
 After merge, refresh [`docs/demo/images/planning.png`](../demo/images/planning.png) per [`CAPTURE.md`](../demo/CAPTURE.md).
 
+## Database (Alembic 010)
+
+Revision **010** adds `energy_logs`, event runway buffers, objective `target_hours`, and tasks **`objective_id`** (replacing `task_objectives`). See [`docs/schema.md`](../schema.md).
+
 ## Follow-on
 
 - `POST /agent/chat` (or SSE) and tool calls into existing objective/task/event APIs.

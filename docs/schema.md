@@ -1,6 +1,6 @@
 # Database schema (PostgreSQL)
 
-Canonical entity-relationship reference for Palander **v0.13.0** (Alembic revision **009**). Source of truth: SQLAlchemy models in [`backend/app/models/`](../backend/app/models/) and migrations in [`backend/alembic/versions/`](../backend/alembic/versions/).
+Canonical entity-relationship reference for Palander **interim sprint** (Alembic revision **010**). Source of truth: SQLAlchemy models in [`backend/app/models/`](../backend/app/models/) and migrations in [`backend/alembic/versions/`](../backend/alembic/versions/).
 
 ## Entity-relationship diagram
 
@@ -8,6 +8,7 @@ Canonical entity-relationship reference for Palander **v0.13.0** (Alembic revisi
 erDiagram
   users ||--o{ domains : owns
   users ||--o{ objectives : owns
+  users ||--o{ energy_logs : logs
   users ||--o{ events : owns
   users ||--o{ tasks : owns
 
@@ -15,8 +16,8 @@ erDiagram
   domains ||--o{ events : tags
   domains ||--o{ tasks : requires
 
+  objectives ||--o{ tasks : optional
   objectives }o--o{ events : links
-  objectives }o--o{ tasks : links
 
   events ||--o{ tasks : optional
   events ||--o{ reminders : has
@@ -41,13 +42,22 @@ erDiagram
   objectives {
     int id PK
     string title
-    datetime target_date
+    date target_date
+    numeric target_hours
     string status
     datetime completed_at
     datetime created_at
     datetime updated_at
     int domain_id FK
     int user_id FK
+  }
+
+  energy_logs {
+    int id PK
+    int user_id FK
+    smallint score
+    jsonb tags
+    timestamptz logged_at
   }
 
   events {
@@ -59,6 +69,8 @@ erDiagram
     string rrule
     string timezone
     datetime recurrence_until
+    int buffer_before_mins
+    int buffer_after_mins
     int domain_id FK
     int user_id FK
   }
@@ -76,9 +88,11 @@ erDiagram
     datetime recurrence_until
     int estimated_duration_minutes
     string overdue_policy
+    string energy_level
     int domain_id FK
     int user_id FK
     int event_id FK
+    int objective_id FK
   }
 
   task_occurrences {
@@ -107,11 +121,6 @@ erDiagram
     int objective_id FK
   }
 
-  task_objectives {
-    int task_id FK
-    int objective_id FK
-  }
-
   reminders {
     int id PK
     string text
@@ -127,6 +136,13 @@ erDiagram
 | `reminders` | `check_reminder_owner` | Exactly one of `task_id` or `event_id` is set |
 | `task_occurrences` | `uq_task_occurrence_date` | One row per `(task_id, occurrence_date)` |
 | `event_occurrence_exceptions` | `uq_event_occurrence_exception` | One row per `(event_id, occurrence_start_at)` |
+| `objectives` | `objectives_status_check` | `status IN ('active','paused','completed','cancelled')` |
+| `tasks` | `tasks_energy_level_check` | `energy_level IS NULL OR energy_level IN ('low','medium','high')` |
+| `tasks` | `tasks_estimated_duration_minutes_positive` | `estimated_duration_minutes IS NULL OR estimated_duration_minutes > 0` |
+| `events` | buffer checks | `buffer_before_mins >= 0`, `buffer_after_mins >= 0` |
+| `energy_logs` | score check | `score BETWEEN 1 AND 10` |
+
+Index: `ix_energy_logs_user_logged_at` on `energy_logs (user_id, logged_at DESC)`.
 
 ## Objective and task status values
 
@@ -139,6 +155,10 @@ erDiagram
 ## Recurrence
 
 Events and tasks store RRULE (`DAILY` / `WEEKLY` / `MONTHLY`, optional `INTERVAL`, required `UNTIL`). Events expand virtually; recurring tasks merge RRULE dates with `task_occurrences` for per-date complete/move/skip.
+
+## API note (revision 010)
+
+Tasks expose a single `objective_id` (optional FK). Events still use many-to-many `objective_ids` via `event_objectives`. The legacy `task_objectives` join table was removed after backfill into `tasks.objective_id`.
 
 ## Maintenance
 

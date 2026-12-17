@@ -43,10 +43,11 @@ export type TaskRead = {
   recurrence_until: string | null;
   estimated_duration_minutes: number | null;
   overdue_policy: TaskOverduePolicy;
+  energy_level: "low" | "medium" | "high" | null;
   user_id: number;
   domain_id: number;
   event_id: number | null;
-  objective_ids: number[];
+  objective_id: number | null;
   series_id: number | null;
   occurrence_date: string | null;
 };
