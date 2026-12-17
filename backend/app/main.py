@@ -4,6 +4,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from app.config import settings
 from app.__version__ import __version__
 from app.routers import (
+    agent,
     auth,
     daily_workspace,
     domains,
@@ -16,6 +17,7 @@ from app.routers import (
 
 app = FastAPI(title="Palander API", version=__version__)
 
+app.include_router(agent.router)
 app.include_router(auth.router)
 app.include_router(daily_workspace.router)
 app.include_router(domains.router)
