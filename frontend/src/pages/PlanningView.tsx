@@ -9,7 +9,10 @@ import { useAgentWorkspaceState } from "../hooks/useAgentWorkspaceState";
 
 export function PlanningView() {
   const [mobilePane, setMobilePane] = useState<PlanningMobilePane>("board");
-  const agent = useAgentWorkspaceState();
+  const [objectivesRefreshToken, setObjectivesRefreshToken] = useState(0);
+  const agent = useAgentWorkspaceState({
+    onObjectivesRefresh: () => setObjectivesRefreshToken((t) => t + 1),
+  });
 
   return (
     <section className="flex min-h-0 flex-1 flex-col gap-3 overflow-hidden">
@@ -26,7 +29,7 @@ export function PlanningView() {
         <div
           className={`min-h-0 overflow-hidden ${mobilePane === "board" ? "flex" : "hidden"} md:flex`}
         >
-          <LiveObjectivesBoard />
+          <LiveObjectivesBoard refreshToken={objectivesRefreshToken} />
         </div>
         <div
           className={`min-h-0 overflow-hidden ${mobilePane === "copilot" ? "flex flex-col" : "hidden"} md:flex md:flex-col`}

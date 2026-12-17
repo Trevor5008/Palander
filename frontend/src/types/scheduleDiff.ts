@@ -1,0 +1,58 @@
+export type DiffEntity = "objective" | "event" | "task";
+export type DiffOperation = "CREATE" | "UPDATE" | "DELETE";
+
+export type ScheduleDiffBatch = {
+  operations: Record<string, unknown>[];
+};
+
+export type DiffPreviewItem = {
+  item_index: number;
+  entity: DiffEntity;
+  op: DiffOperation;
+  client_ref: string | null;
+  valid: boolean;
+  errors: string[];
+  before: Record<string, unknown> | null;
+  after: Record<string, unknown> | null;
+};
+
+export type ScheduleDiffPreview = {
+  valid: boolean;
+  items: DiffPreviewItem[];
+  batch_errors: string[];
+};
+
+export type ScheduleDiffCommitResult = {
+  committed: boolean;
+  client_ref_map: Record<string, number>;
+  errors: string[];
+};
+
+export type ChatTurn = {
+  role: "user" | "assistant";
+  content: string;
+};
+
+export type AgentChatRequest = {
+  message: string;
+  history?: ChatTurn[];
+};
+
+export type AgentChatResponse = {
+  reply: string;
+  proposed_batch: ScheduleDiffBatch | null;
+  preview: ScheduleDiffPreview | null;
+  llm_parse_errors: string[];
+};
+
+export type StagedBatchStatus = "staged" | "applied" | "dismissed";
+
+export type StagedBatch = {
+  id: string;
+  status: StagedBatchStatus;
+  batch: ScheduleDiffBatch;
+  preview: ScheduleDiffPreview | null;
+  sourceReply?: string;
+  commitError?: string | null;
+  createdAt: string;
+};

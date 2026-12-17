@@ -4,26 +4,48 @@ import type { useAgentWorkspaceState } from "../../hooks/useAgentWorkspaceState"
 
 type CoPilotWorkspacePaneProps = Pick<
   ReturnType<typeof useAgentWorkspaceState>,
-  "messages" | "sending" | "sendMessage" | "diffs" | "stagedDiffs" | "applyDiff" | "dismissDiff"
+  | "messages"
+  | "sending"
+  | "chatError"
+  | "sendMessage"
+  | "batches"
+  | "stagedBatches"
+  | "previewingId"
+  | "applyingId"
+  | "previewBatch"
+  | "applyBatch"
+  | "dismissBatch"
 >;
 
 export function CoPilotWorkspacePane({
   messages,
   sending,
+  chatError,
   sendMessage,
-  diffs,
-  stagedDiffs,
-  applyDiff,
-  dismissDiff,
+  batches,
+  stagedBatches,
+  previewingId,
+  applyingId,
+  previewBatch,
+  applyBatch,
+  dismissBatch,
 }: CoPilotWorkspacePaneProps) {
   return (
     <div className="flex min-h-0 flex-1 flex-col overflow-hidden border-border md:border-l">
-      <CoPilotPanel messages={messages} sending={sending} onSend={sendMessage} />
+      <CoPilotPanel
+        messages={messages}
+        sending={sending}
+        error={chatError}
+        onSend={sendMessage}
+      />
       <DiffManifestDrawer
-        diffs={diffs}
-        stagedCount={stagedDiffs.length}
-        onApply={applyDiff}
-        onDismiss={dismissDiff}
+        batches={batches}
+        stagedCount={stagedBatches.length}
+        previewingId={previewingId}
+        applyingId={applyingId}
+        onPreview={previewBatch}
+        onApply={applyBatch}
+        onDismiss={dismissBatch}
       />
     </div>
   );

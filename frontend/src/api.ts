@@ -24,6 +24,13 @@ import type {
   ScheduleParseRequest,
   ScheduleParseResponse,
 } from "./types/api";
+import type {
+  AgentChatRequest,
+  AgentChatResponse,
+  ScheduleDiffBatch,
+  ScheduleDiffCommitResult,
+  ScheduleDiffPreview,
+} from "./types/scheduleDiff";
 
 export class ApiError extends Error {
   status: number;
@@ -324,4 +331,44 @@ export async function fetchLatestEnergyLog(): Promise<EnergyLogRead | null> {
 
 export async function fetchDomainActivity(): Promise<DomainActivityListRead> {
   return request("/domains/activity");
+}
+
+function agentEndpointErrorMessage(status: number, message: string): string {
+  if (status === 503) {
+    return `${message} — Co-Pilot chat needs GEMINI_API_KEY on the API (see backend/.env.example).`;
+  }
+  if (status === 502) {
+    return `${message} — Gemini request failed; check API logs and your API key.`;
+  }
+  return message;
+}
+
+export async function postAgentChat(body: AgentChatRequest): Promise<AgentChatResponse> {
+  try {
+    return await request<AgentChatResponse>("/agent/chat", {
+      method: "POST",
+      body: JSON.stringify(body),
+    });
+  } catch (err) {
+    if (err instanceof ApiError) {
+      throw new ApiError(agentEndpointErrorMessage(err.status, err.message), err.status);
+    }
+    throw err;
+  }
+}
+
+export async function previewScheduleDiff(batch: ScheduleDiffBatch): Promise<ScheduleDiffPreview> {
+  return request("/agent/preview-diff", {
+    method: "POST",
+    body: JSON.stringify(batch),
+  });
+}
+
+export async function commitScheduleDiff(
+  batch: ScheduleDiffBatch,
+): Promise<ScheduleDiffCommitResult> {
+  return request("/agent/commit-diff", {
+    method: "POST",
+    body: JSON.stringify(batch),
+  });
 }

@@ -4,10 +4,11 @@ import type { ChatMessage } from "../../types/agentDiff";
 type CoPilotPanelProps = {
   messages: ChatMessage[];
   sending: boolean;
+  error?: string | null;
   onSend: (text: string) => void;
 };
 
-export function CoPilotPanel({ messages, sending, onSend }: CoPilotPanelProps) {
+export function CoPilotPanel({ messages, sending, error, onSend }: CoPilotPanelProps) {
   const [draft, setDraft] = useState("");
   const endRef = useRef<HTMLDivElement>(null);
 
@@ -52,9 +53,14 @@ export function CoPilotPanel({ messages, sending, onSend }: CoPilotPanelProps) {
             disabled={sending || !draft.trim()}
             className="btn-chrome shrink-0 rounded-md border border-today/60 px-4 py-2 text-sm text-today hover:bg-today/10 disabled:opacity-50"
           >
-            {sending ? "…" : "Send"}
+            {sending ? "Sending…" : "Send"}
           </button>
         </div>
+        {error && (
+          <p className="mt-2 text-xs text-red-600" role="alert">
+            {error}
+          </p>
+        )}
       </form>
     </div>
   );
