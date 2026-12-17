@@ -146,6 +146,37 @@ sequenceDiagram
 | `/weekly` | Week timeline |
 | `/monthly` | Month grid + schedule import |
 
+## Agent schedule diff (interim)
+
+Co-pilot (future) and syllabus tooling send a **`ScheduleDiffBatch`** to the API—no silent writes.
+
+```mermaid
+sequenceDiagram
+  participant UI as Planning_CoPilot
+  participant API as FastAPI
+  participant Svc as schedule_diff_service
+  participant DB as PostgreSQL
+
+  UI->>API: POST /agent/preview-diff (JWT)
+  API->>Svc: validate + snapshot
+  Svc->>DB: SELECT only (before rows)
+  Svc-->>UI: ScheduleDiffPreview valid, items[].before/after
+
+  UI->>API: POST /agent/commit-diff (same batch)
+  API->>Svc: validate + apply in one transaction
+  Svc->>DB: INSERT/UPDATE/DELETE ordered objective then event then task
+  alt any error
+    Svc->>DB: ROLLBACK
+  end
+  Svc-->>UI: client_ref_map or errors
+```
+
+| Field | Meaning |
+|-------|---------|
+| `client_ref` | On CREATE; stable key for later `objective_id` / `event_id` string refs in the same batch |
+| `objective_ids` / `objective_id` | Events: list of ids or refs; tasks: single optional ref |
+| `scope` / `occurrence_*` | Task/event UPDATE/DELETE recurrence parity with existing PATCH APIs |
+
 ## Planning review (0.12+)
 
 - `GET /planning/weekly-review?week_start=` — domain allocation, objective warnings, carry-forward tasks

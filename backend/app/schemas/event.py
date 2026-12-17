@@ -71,6 +71,8 @@ class EventUpdate(BaseModel):
     rrule: str | None = Field(None, max_length=255)
     timezone: str | None = Field(None, max_length=64)
     recurrence_until: datetime | None = None
+    buffer_before_mins: int | None = Field(None, ge=0)
+    buffer_after_mins: int | None = Field(None, ge=0)
     domain_id: int | None = None
     objective_ids: list[int] | None = None
 
