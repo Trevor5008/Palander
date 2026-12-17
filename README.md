@@ -115,11 +115,14 @@ docker run --name palander-db \
 Same commands on macOS, Linux, Windows (PowerShell), or WSL.
 
 ```bash
+cp backend/.env.example backend/.env   # optional; enables GEMINI chat + shared app config
 docker compose up -d --build --wait
 curl -sf http://localhost:8000/health
 ```
 
 On Windows PowerShell, use `curl.exe -sf` if `curl` is aliased to `Invoke-WebRequest`.
+
+The API service loads [`backend/.env`](backend/.env) via Compose `env_file` and overrides `DATABASE_URL` to use the `db` service. JWT/CORS defaults match [`backend/.env.example`](backend/.env.example) when the file is absent (e.g. CI).
 
 API: http://localhost:8000 (migrations run on startup). Then start the [frontend](#frontend).
 
@@ -148,6 +151,8 @@ uvicorn app.main:app --reload
 ```
 
 For parity with CI before opening a PR: `./scripts/test-backend.sh` from the repo root.
+
+**Planning co-pilot chat:** set `GEMINI_API_KEY` and `AGENT_CHAT_MODEL` in `backend/.env` (Google AI Studio) to enable `POST /agent/chat`. See [`backend/.env.example`](backend/.env.example).
 
 ### Frontend
 

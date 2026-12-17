@@ -20,6 +20,11 @@ class Settings(BaseSettings):
     schedule_parser_api_key: str | None = None
     schedule_parser_model: str | None = None
 
+    gemini_api_key: str | None = None
+    agent_chat_model: str = "gemini-3.8-flash"
+    agent_context_horizon_days: int = 14
+    agent_context_timezone: str = "America/New_York"
+
     @property
     def cors_origins_list(self) -> list[str]:
         return [origin.strip() for origin in self.cors_origins.split(",") if origin.strip()]

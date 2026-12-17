@@ -146,9 +146,32 @@ sequenceDiagram
 | `/weekly` | Week timeline |
 | `/monthly` | Month grid + schedule import |
 
-## Agent schedule diff (interim)
+## Agent chat + schedule diff (interim)
 
-Co-pilot (future) and syllabus tooling send a **`ScheduleDiffBatch`** to the API—no silent writes.
+Natural-language planning uses **`POST /agent/chat`**: deterministic context assembly → **Gemini** (AI Studio) → `ScheduleDiffBatch` → **`preview_schedule_diff`** (read-only). Clients apply via **`POST /agent/commit-diff`**.
+
+```mermaid
+sequenceDiagram
+  participant UI as Planning_CoPilot
+  participant Chat as POST_agent_chat
+  participant Ctx as agent_context
+  participant Gemini as Gemini_API
+  participant Prev as preview_schedule_diff
+  participant DB as PostgreSQL
+
+  UI->>Chat: message + history (JWT)
+  Chat->>Ctx: assemble snapshot
+  Ctx->>DB: SELECT only
+  Chat->>Gemini: JSON context + user message
+  Gemini-->>Chat: reply + operations[]
+  Chat->>Prev: ScheduleDiffBatch
+  Prev->>DB: SELECT validation
+  Chat-->>UI: reply, preview, proposed_batch
+```
+
+Direct tooling (no LLM) can still call diff endpoints:
+
+Co-pilot and syllabus tooling can also send a **`ScheduleDiffBatch`** directly—no silent writes.
 
 ```mermaid
 sequenceDiagram

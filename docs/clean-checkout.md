@@ -11,7 +11,7 @@ Reproducible Palander setup from a fresh clone (PAL-S1-002). Commands below assu
 | PostgreSQL | 16 (via Docker or local) |
 | Docker | Optional but recommended for API + DB |
 
-**Local-only defaults:** migrations seed user `dev` / `dev`, example JWT in [`.env.example`](../backend/.env.example) and [`docker-compose.yml`](../docker-compose.yml). Do **not** use these outside a private dev machine. See [README](../README.md#local-development-credentials-only).
+**Local-only defaults:** migrations seed user `dev` / `dev`, example JWT in [`.env.example`](../backend/.env.example). Compose uses the same defaults when `backend/.env` is missing. Do **not** use these outside a private dev machine. See [README](../README.md#local-development-credentials-only).
 
 ## Path A — Docker Compose (recommended)
 
@@ -20,6 +20,8 @@ Matches CI `docker-compose` job.
 ```bash
 git clone https://github.com/Trevor5008/Palander.git
 cd Palander
+
+cp backend/.env.example backend/.env   # optional; API also runs without it (CI-style)
 
 docker compose up -d --build --wait
 curl -sf http://localhost:8000/health
