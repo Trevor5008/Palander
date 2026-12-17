@@ -31,6 +31,11 @@ Revision **010** adds `energy_logs`, event runway buffers, objective `target_hou
 - `POST /agent/chat` — assembles bounded planning context (domains, objectives, events, tasks, energy, runway, domain activity), calls **Google Gemini** (`GEMINI_API_KEY`, `AGENT_CHAT_MODEL`), returns `reply` + `proposed_batch` + read-only `preview` (no DB writes).
 - Env: see [`.env.example`](../../backend/.env.example). Schedule PDF import still uses optional `SCHEDULE_PARSER_*` (separate).
 
+## Energy and domain neglect (#40)
+
+- API: `POST /energy-logs`, `GET /energy-logs/latest` (tier `low`/`medium`/`high`), `GET /domains/activity` (14-day neglect threshold).
+- UI: header energy check-in on Daily/Planning; neglect badges on objectives board and daily domain coverage.
+
 ## Follow-on
 
 - Wire Planning Co-Pilot UI to `/agent/chat` and diff manifest to preview/commit endpoints.

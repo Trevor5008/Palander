@@ -5,6 +5,8 @@ from app.auth import get_current_user_id
 from app.database import get_db
 from app.models.domain import Domain
 from app.schemas.domain import DomainCreate, DomainRead, DomainUpdate
+from app.schemas.domain_telemetry import DomainActivityListRead
+from app.services.domain_telemetry import build_domain_activity_list
 
 router = APIRouter(prefix="/domains", tags=["domains"])
 
@@ -39,6 +41,14 @@ def create_domain(
     db.commit()
     db.refresh(domain)
     return domain
+
+
+@router.get("/activity", response_model=DomainActivityListRead)
+def list_domain_activity(
+    user_id: int = Depends(get_current_user_id),
+    db: Session = Depends(get_db),
+):
+    return build_domain_activity_list(db, user_id)
 
 
 @router.get("/{domain_id}", response_model=DomainRead)

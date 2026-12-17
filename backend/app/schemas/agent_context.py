@@ -45,10 +45,9 @@ class ContextTaskItem(BaseModel):
 
 
 class LatestEnergySnapshot(BaseModel):
-    score: int
+    tier: EnergyBand
     logged_at: datetime
     tags: list[Any] = Field(default_factory=list)
-    band: EnergyBand
 
 
 class RunwayWindowItem(BaseModel):
@@ -57,10 +56,18 @@ class RunwayWindowItem(BaseModel):
     duration_mins: int
 
 
+class DomainRecentLoadSnapshot(BaseModel):
+    tasks_completed: int = 0
+    completed_task_minutes: int = 0
+    scheduled_event_minutes: int = 0
+
+
 class DomainActivityItem(BaseModel):
     domain_id: int
     domain_name: str
     days_since_last_activity: int | None = None
+    recent_load: DomainRecentLoadSnapshot | None = None
+    neglected: bool = False
 
 
 class ContextLimitsInfo(BaseModel):

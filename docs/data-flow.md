@@ -146,6 +146,14 @@ sequenceDiagram
 | `/weekly` | Week timeline |
 | `/monthly` | Month grid + schedule import |
 
+## Energy check-in and domain telemetry
+
+- **`POST /energy-logs`** — body `{ tier: "low"|"medium"|"high", tags?: string[] }`; appends a row to `energy_logs`.
+- **`GET /energy-logs/latest`** — latest tier for the authenticated user (404 if none).
+- **`GET /domains/activity`** — per-domain `days_since_last_completed_activity` (from completed tasks and past events), trailing 7-day `recent_load`, and `neglected` when inactive ≥ 14 days.
+
+The Daily / Planning header uses the energy endpoints for a compact check-in control; objectives board and daily domain coverage show neglect badges from `/domains/activity`. Agent chat context reuses the same domain telemetry service.
+
 ## Agent chat + schedule diff (interim)
 
 Natural-language planning uses **`POST /agent/chat`**: deterministic context assembly → **Gemini** (AI Studio) → `ScheduleDiffBatch` → **`preview_schedule_diff`** (read-only). Clients apply via **`POST /agent/commit-diff`**.

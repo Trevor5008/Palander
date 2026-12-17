@@ -1,6 +1,8 @@
 import { useMemo, useState } from "react";
 import { createObjective, deleteObjective, updateObjective } from "../../api";
 import { formatDomainLabel } from "../../constants/domains";
+import { DomainNeglectBadge } from "../DomainNeglectBadge";
+import { useDomainActivity } from "../../hooks/useDomainActivity";
 import { useDomains } from "../../hooks/useDomains";
 import { useObjectives } from "../../hooks/useObjectives";
 import type { ObjectiveRead, ObjectiveStatus } from "../../types/api";
@@ -9,6 +11,7 @@ const STATUSES: ObjectiveStatus[] = ["active", "paused", "completed", "cancelled
 
 export function LiveObjectivesBoard() {
   const domains = useDomains();
+  const { byDomainId } = useDomainActivity();
   const [showCancelled, setShowCancelled] = useState(false);
   const { objectives, loading, error, reload } = useObjectives();
   const [draftTitle, setDraftTitle] = useState("");
@@ -176,8 +179,13 @@ export function LiveObjectivesBoard() {
                 key={domain.id}
                 className="rounded-lg border border-border bg-bg p-4 shadow-tile"
               >
-                <h3 className="font-display mb-3 text-lg text-text">
-                  {formatDomainLabel(domain.name)}
+                <h3 className="font-display mb-3 flex flex-wrap items-center gap-2 text-lg text-text">
+                  <span>{formatDomainLabel(domain.name)}</span>
+                  {byDomainId.get(domain.id)?.neglected && (
+                    <DomainNeglectBadge
+                      daysSince={byDomainId.get(domain.id)?.days_since_last_completed_activity ?? null}
+                    />
+                  )}
                 </h3>
                 {rows.length === 0 ? (
                   <p className="text-sm text-text-muted">No objectives in this domain</p>

@@ -8,9 +8,7 @@ from sqlalchemy.orm import Session
 from app.config import settings
 from app.models.domain import Domain
 from app.models.energy_log import EnergyLog
-from app.models.event import Event
 from app.models.objective import Objective
-from app.models.task import Task
 from app.schemas.agent_context import (
     AgentContextSnapshot,
     ContextDomainItem,
@@ -19,10 +17,11 @@ from app.schemas.agent_context import (
     ContextObjectiveItem,
     ContextTaskItem,
     DomainActivityItem,
-    EnergyBand,
+    DomainRecentLoadSnapshot,
     LatestEnergySnapshot,
     RunwayWindowItem,
 )
+from app.services.domain_telemetry import build_domain_activity_list
 from app.services.events_list import list_events_in_range
 from app.services.tasks_list import list_tasks_in_range
 
@@ -34,14 +33,6 @@ MAX_WINDOWS = 25
 RUNWAY_DAY_START_HOUR = 7
 RUNWAY_DAY_END_HOUR = 22
 MIN_RUNWAY_MINS = 30
-
-
-def score_to_energy_band(score: int) -> EnergyBand:
-    if score <= 4:
-        return "low"
-    if score <= 7:
-        return "medium"
-    return "high"
 
 
 def _is_timed_event(start_at: datetime, end_at: datetime) -> bool:
@@ -133,44 +124,6 @@ def _compute_free_runway_windows(
 
     windows.sort(key=lambda w: (w.start_at, w.duration_mins))
     return windows
-
-
-def _days_since_last_activity(
-    db: Session,
-    user_id: int,
-    domain_id: int,
-    today: date,
-) -> int | None:
-    latest: datetime | None = None
-
-    for obj in (
-        db.query(Objective)
-        .filter(Objective.user_id == user_id, Objective.domain_id == domain_id)
-        .all()
-    ):
-        if obj.updated_at and (latest is None or obj.updated_at > latest):
-            latest = obj.updated_at
-
-    for task in (
-        db.query(Task).filter(Task.user_id == user_id, Task.domain_id == domain_id).all()
-    ):
-        touch = task.completed_at or datetime.combine(task.planned_for, time.min)
-        if touch.tzinfo:
-            touch = touch.replace(tzinfo=None)
-        if latest is None or touch > latest:
-            latest = touch
-
-    for ev in db.query(Event).filter(Event.user_id == user_id, Event.domain_id == domain_id):
-        end = ev.end_at
-        if end.tzinfo:
-            end = end.replace(tzinfo=None)
-        if latest is None or end > latest:
-            latest = end
-
-    if latest is None:
-        return None
-    last_date = latest.date() if isinstance(latest, datetime) else today
-    return max(0, (today - last_date).days)
 
 
 def assemble_agent_context(
@@ -272,16 +225,15 @@ def assemble_agent_context(
     energy_row = (
         db.query(EnergyLog)
         .filter(EnergyLog.user_id == user_id)
-        .order_by(EnergyLog.logged_at.desc())
+        .order_by(EnergyLog.logged_at.desc(), EnergyLog.id.desc())
         .first()
     )
     latest_energy: LatestEnergySnapshot | None = None
     if energy_row is not None:
         latest_energy = LatestEnergySnapshot(
-            score=energy_row.score,
+            tier=energy_row.tier,
             logged_at=energy_row.logged_at,
             tags=list(energy_row.tags or []),
-            band=score_to_energy_band(energy_row.score),
         )
 
     runway_all = _compute_free_runway_windows(
@@ -290,13 +242,20 @@ def assemble_agent_context(
     windows_truncated = len(runway_all) > MAX_WINDOWS
     runway = runway_all[:MAX_WINDOWS]
 
+    telemetry = build_domain_activity_list(db, user_id, today=today, now=now)
     domain_activity = [
         DomainActivityItem(
-            domain_id=d.id,
-            domain_name=d.name,
-            days_since_last_activity=_days_since_last_activity(db, user_id, d.id, today),
+            domain_id=item.domain_id,
+            domain_name=item.domain_name,
+            days_since_last_activity=item.days_since_last_completed_activity,
+            recent_load=DomainRecentLoadSnapshot(
+                tasks_completed=item.recent_load.tasks_completed,
+                completed_task_minutes=item.recent_load.completed_task_minutes,
+                scheduled_event_minutes=item.recent_load.scheduled_event_minutes,
+            ),
+            neglected=item.neglected,
         )
-        for d in domains
+        for item in telemetry.items
     ]
 
     return AgentContextSnapshot(

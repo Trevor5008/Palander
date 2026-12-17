@@ -8,6 +8,7 @@ from app.routers import (
     auth,
     daily_workspace,
     domains,
+    energy_logs,
     events,
     objectives,
     planning_review,
@@ -21,6 +22,7 @@ app.include_router(agent.router)
 app.include_router(auth.router)
 app.include_router(daily_workspace.router)
 app.include_router(domains.router)
+app.include_router(energy_logs.router)
 app.include_router(events.router)
 app.include_router(schedule.router)
 app.include_router(objectives.router)

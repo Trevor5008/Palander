@@ -6,6 +6,9 @@ import type {
   EventUpdate,
   RecurrenceEditScope,
   DailyWorkspaceRead,
+  DomainActivityListRead,
+  EnergyLogRead,
+  EnergyTier,
   PlanningProgressRead,
   WeeklyReviewRead,
   ObjectiveCreate,
@@ -299,4 +302,26 @@ export async function parseSchedulePdf(
   }
 
   return response.json() as Promise<ScheduleParseResponse>;
+}
+
+export async function createEnergyLog(tier: EnergyTier, tags: string[] = []): Promise<EnergyLogRead> {
+  return request("/energy-logs", {
+    method: "POST",
+    body: JSON.stringify({ tier, tags }),
+  });
+}
+
+export async function fetchLatestEnergyLog(): Promise<EnergyLogRead | null> {
+  try {
+    return await request<EnergyLogRead>("/energy-logs/latest");
+  } catch (err) {
+    if (err instanceof ApiError && err.status === 404) {
+      return null;
+    }
+    throw err;
+  }
+}
+
+export async function fetchDomainActivity(): Promise<DomainActivityListRead> {
+  return request("/domains/activity");
 }

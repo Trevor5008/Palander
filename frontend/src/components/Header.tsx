@@ -1,10 +1,12 @@
 import { Menu, MenuButton, MenuItem, MenuItems } from "@headlessui/react";
 import { Bars3Icon, MoonIcon, SunIcon } from "@heroicons/react/24/outline";
 import { NavLink, useLocation, useNavigate } from "react-router-dom";
+import { EnergyCheckInControl } from "./EnergyCheckInControl";
 import { LAYOUT_WIDTH_DEFAULT } from "../constants/layout";
 import { useAuth } from "../context/AuthContext";
 import { useTheme } from "../context/ThemeContext";
 import { useCurrentTime } from "../hooks/useCurrentTime";
+import { useEnergyCheckIn } from "../hooks/useEnergyCheckIn";
 
 const AVATAR_PLACEHOLDER_SRC = "/placeholders/avatar.svg";
 
@@ -25,7 +27,9 @@ export function Header({ widthClass = LAYOUT_WIDTH_DEFAULT }: HeaderProps) {
   const { user, logout } = useAuth();
   const { preference, cyclePreference } = useTheme();
   const navigate = useNavigate();
-  const { search } = useLocation();
+  const { pathname, search } = useLocation();
+  const energy = useEnergyCheckIn();
+  const showEnergyCheckIn = user != null && (pathname === "/" || pathname === "/planning");
   const dateQuery = search || "";
   const now = useCurrentTime(1000);
   const clockLabel = now.toLocaleTimeString(undefined, {
@@ -74,6 +78,13 @@ export function Header({ widthClass = LAYOUT_WIDTH_DEFAULT }: HeaderProps) {
               Monthly
             </NavLink>
           </nav>
+          {showEnergyCheckIn && (
+            <EnergyCheckInControl
+              currentTier={energy.currentTier}
+              disabled={energy.loading || energy.submitting}
+              onSelect={(tier) => void energy.selectTier(tier)}
+            />
+          )}
           <button
             type="button"
             onClick={cyclePreference}
