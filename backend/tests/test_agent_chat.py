@@ -5,18 +5,12 @@ from unittest.mock import AsyncMock, patch
 from app.models.energy_log import EnergyLog
 from app.schemas.agent_chat import AgentChatRequest, ChatTurn
 from app.schemas.schedule_diff import ScheduleDiffBatch
-from app.services.agent_context import assemble_agent_context, score_to_energy_band
-
-
-def test_score_to_energy_band():
-    assert score_to_energy_band(3) == "low"
-    assert score_to_energy_band(6) == "medium"
-    assert score_to_energy_band(9) == "high"
+from app.services.agent_context import assemble_agent_context
 
 
 def test_assemble_context_shape(db_session, seed_user, seed_domain):
     db_session.add(
-        EnergyLog(user_id=seed_user.id, score=8, tags=["focus"], logged_at=datetime.now(timezone.utc))
+        EnergyLog(user_id=seed_user.id, tier="high", tags=["focus"], logged_at=datetime.now(timezone.utc))
     )
     db_session.commit()
 
@@ -26,7 +20,7 @@ def test_assemble_context_shape(db_session, seed_user, seed_domain):
     assert snap.timezone == "America/New_York"
     assert snap.domains[0].name == "career"
     assert snap.latest_energy is not None
-    assert snap.latest_energy.band == "high"
+    assert snap.latest_energy.tier == "high"
     assert isinstance(snap.free_runway_windows, list)
     assert len(snap.domain_activity) == 1
 

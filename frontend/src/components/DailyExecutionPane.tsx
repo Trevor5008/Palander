@@ -1,7 +1,9 @@
 import { useEffect, useState } from "react";
 import { updateTask, type TaskMutationOptions } from "../api";
+import { DomainNeglectBadge } from "./DomainNeglectBadge";
 import { getDomainClasses } from "../constants/domainColors";
 import { formatDomainLabel } from "../constants/domains";
+import { useDomainActivity } from "../hooks/useDomainActivity";
 import type { DailyWorkspaceRead, TaskRead } from "../types/api";
 
 const OVERDUE_PAGE_SIZE = 10;
@@ -193,6 +195,7 @@ export function DailyExecutionPane({
   objectivesById,
   onChanged,
 }: DailyExecutionPaneProps) {
+  const { byDomainId } = useDomainActivity();
   const [completedOpen, setCompletedOpen] = useState(false);
   const [overdueVisibleCount, setOverdueVisibleCount] = useState(OVERDUE_PAGE_SIZE);
 
@@ -228,15 +231,25 @@ export function DailyExecutionPane({
             Domain coverage
           </h3>
           <ul className="space-y-1 text-xs text-text">
-            {workspace.domain_coverage.map((row) => (
+            {workspace.domain_coverage.map((row) => {
+              const telemetry = byDomainId.get(row.domain_id);
+              return (
               <li key={row.domain_id} className="flex justify-between gap-2">
-                <span>{formatDomainLabel(row.domain_name)}</span>
+                <span className="flex flex-wrap items-center gap-1">
+                  {formatDomainLabel(row.domain_name)}
+                  {telemetry?.neglected && (
+                    <DomainNeglectBadge
+                      daysSince={telemetry.days_since_last_completed_activity}
+                    />
+                  )}
+                </span>
                 <span className="text-text-muted">
                   {row.scheduled_event_minutes}m events · {row.planned_task_count} tasks
                   {row.planned_task_minutes > 0 ? ` · ${row.planned_task_minutes}m est.` : ""}
                 </span>
               </li>
-            ))}
+              );
+            })}
           </ul>
         </div>
         <div className="rounded-md border border-border p-3">

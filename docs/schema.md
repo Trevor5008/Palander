@@ -55,7 +55,7 @@ erDiagram
   energy_logs {
     int id PK
     int user_id FK
-    smallint score
+    string tier
     jsonb tags
     timestamptz logged_at
   }
@@ -140,7 +140,7 @@ erDiagram
 | `tasks` | `tasks_energy_level_check` | `energy_level IS NULL OR energy_level IN ('low','medium','high')` |
 | `tasks` | `tasks_estimated_duration_minutes_positive` | `estimated_duration_minutes IS NULL OR estimated_duration_minutes > 0` |
 | `events` | buffer checks | `buffer_before_mins >= 0`, `buffer_after_mins >= 0` |
-| `energy_logs` | score check | `score BETWEEN 1 AND 10` |
+| `energy_logs` | tier check | `tier IN ('low','medium','high')` |
 
 Index: `ix_energy_logs_user_logged_at` on `energy_logs (user_id, logged_at DESC)`.
 

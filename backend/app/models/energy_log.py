@@ -1,7 +1,7 @@
 from datetime import datetime
 from typing import TYPE_CHECKING, Any
 
-from sqlalchemy import JSON, DateTime, ForeignKey, SmallInteger, func
+from sqlalchemy import JSON, DateTime, ForeignKey, String, func
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
@@ -16,7 +16,7 @@ class EnergyLog(Base):
 
     id: Mapped[int] = mapped_column(primary_key=True, autoincrement=True)
     user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), nullable=False)
-    score: Mapped[int] = mapped_column(SmallInteger, nullable=False)
+    tier: Mapped[str] = mapped_column(String(16), nullable=False)
     tags: Mapped[list[Any]] = mapped_column(
         JSONB().with_variant(JSON, "sqlite"),
         nullable=False,

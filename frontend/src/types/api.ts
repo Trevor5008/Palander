@@ -4,6 +4,33 @@ export type DomainRead = {
   user_id: number;
 };
 
+export type EnergyTier = "low" | "medium" | "high";
+
+export type EnergyLogRead = {
+  id: number;
+  tier: EnergyTier;
+  tags: string[];
+  logged_at: string;
+};
+
+export type DomainRecentLoad = {
+  tasks_completed: number;
+  completed_task_minutes: number;
+  scheduled_event_minutes: number;
+};
+
+export type DomainActivityTelemetry = {
+  domain_id: number;
+  domain_name: string;
+  days_since_last_completed_activity: number | null;
+  recent_load: DomainRecentLoad;
+  neglected: boolean;
+};
+
+export type DomainActivityListRead = {
+  items: DomainActivityTelemetry[];
+};
+
 export type RecurrenceEditScope = "occurrence" | "future" | "series";
 
 export type TaskOverduePolicy = "keep_overdue" | "skip_expired" | "carry_forward";
