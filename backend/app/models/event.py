@@ -3,7 +3,7 @@ from __future__ import annotations
 from datetime import datetime
 from typing import TYPE_CHECKING
 
-from sqlalchemy import Boolean, ForeignKey, String
+from sqlalchemy import Boolean, ForeignKey, Integer, String
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.database import Base
@@ -29,6 +29,8 @@ class Event(Base):
     rrule: Mapped[str | None] = mapped_column(String(255), nullable=True)
     timezone: Mapped[str | None] = mapped_column(String(64), nullable=True)
     recurrence_until: Mapped[datetime | None] = mapped_column(nullable=True)
+    buffer_before_mins: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    buffer_after_mins: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
 
     domain_id: Mapped[int] = mapped_column(ForeignKey("domains.id"))
     user_id: Mapped[int] = mapped_column(ForeignKey("users.id"))

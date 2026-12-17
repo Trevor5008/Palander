@@ -1,11 +1,12 @@
-from datetime import datetime
+from datetime import date, datetime
+from decimal import Decimal
 from typing import TYPE_CHECKING
 
-from sqlalchemy import DateTime, ForeignKey, String, func
+from sqlalchemy import Date, DateTime, ForeignKey, Numeric, String, func
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.database import Base
-from app.models.associations import event_objectives, task_objectives
+from app.models.associations import event_objectives
 
 if TYPE_CHECKING:
     from app.models.domain import Domain
@@ -21,7 +22,8 @@ class Objective(Base):
 
     id: Mapped[int] = mapped_column(primary_key=True, autoincrement=True)
     title: Mapped[str] = mapped_column(String(255), nullable=False)
-    target_date: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
+    target_date: Mapped[date | None] = mapped_column(Date, nullable=True)
+    target_hours: Mapped[Decimal | None] = mapped_column(Numeric(5, 1), nullable=True)
     status: Mapped[str] = mapped_column(String(32), nullable=False, default="active")
     completed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     created_at: Mapped[datetime] = mapped_column(
@@ -34,10 +36,7 @@ class Objective(Base):
     domain_id: Mapped[int] = mapped_column(ForeignKey("domains.id"), nullable=False)
     user_id: Mapped[int] = mapped_column(ForeignKey("users.id"), nullable=False)
 
-    tasks: Mapped[list["Task"]] = relationship(
-        secondary=task_objectives,
-        back_populates="objectives",
-    )
+    tasks: Mapped[list["Task"]] = relationship(back_populates="objective")
     events: Mapped[list["Event"]] = relationship(
         secondary=event_objectives,
         back_populates="objectives",

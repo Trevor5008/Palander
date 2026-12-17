@@ -5,7 +5,6 @@ from sqlalchemy import Boolean, Date, DateTime, ForeignKey, Integer, String
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.database import Base
-from app.models.associations import task_objectives
 
 if TYPE_CHECKING:
     from app.models.domain import Domain
@@ -16,6 +15,7 @@ if TYPE_CHECKING:
     from app.models.user import User
 
 OVERDUE_POLICIES = frozenset({"keep_overdue", "skip_expired", "carry_forward"})
+ENERGY_LEVELS = frozenset({"low", "medium", "high"})
 
 
 class Task(Base):
@@ -33,7 +33,11 @@ class Task(Base):
     recurrence_until: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
     estimated_duration_minutes: Mapped[int | None] = mapped_column(Integer, nullable=True)
     overdue_policy: Mapped[str] = mapped_column(String(32), nullable=False, default="keep_overdue")
+    energy_level: Mapped[str | None] = mapped_column(String(16), nullable=True)
 
+    objective_id: Mapped[int | None] = mapped_column(
+        ForeignKey("objectives.id", ondelete="SET NULL"), nullable=True, index=True
+    )
     event_id: Mapped[int | None] = mapped_column(ForeignKey("events.id"))
     user_id: Mapped[int] = mapped_column(ForeignKey("users.id"), nullable=False)
     domain_id: Mapped[int] = mapped_column(ForeignKey("domains.id"), nullable=False)
@@ -41,10 +45,7 @@ class Task(Base):
     event: Mapped["Event | None"] = relationship(back_populates="tasks")
     user: Mapped["User"] = relationship(back_populates="tasks")
     domain: Mapped["Domain"] = relationship(back_populates="tasks")
-    objectives: Mapped[list["Objective"]] = relationship(
-        secondary=task_objectives,
-        back_populates="tasks",
-    )
+    objective: Mapped["Objective | None"] = relationship(back_populates="tasks")
     reminders: Mapped[list["Reminder"]] = relationship(
         back_populates="task", cascade="all, delete-orphan"
     )

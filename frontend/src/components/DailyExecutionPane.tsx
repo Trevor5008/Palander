@@ -41,7 +41,7 @@ function TaskRow({
   const domainKey = domainsById.get(task.domain_id) ?? "other";
   const domainChipClass = getDomainClasses(domainKey).chip;
   const domainLabel = formatDomainLabel(domainKey);
-  const objectiveLabels = (task.objective_ids ?? [])
+  const objectiveLabels = (task.objective_id != null ? [task.objective_id] : [])
     .map((id) => objectivesById.get(id))
     .filter(Boolean);
 

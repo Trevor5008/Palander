@@ -8,7 +8,7 @@ def task_payload(domain_id: int | None = None, **overrides):
         "rrule": None,
         "domain_id": domain_id,
         "event_id": None,
-        "objective_ids": [],
+        "objective_id": None,
     }
     payload.update(overrides)
     return payload
@@ -86,6 +86,61 @@ def test_update_task_complete(client, seed_user, seed_domain, auth_headers):
     assert data["completed_at"] is not None
 
 
+def test_create_task_accepts_energy_level(client, seed_user, seed_domain, auth_headers):
+    response = client.post(
+        "/tasks",
+        json=task_payload(seed_domain.id, energy_level="medium"),
+        headers=auth_headers,
+    )
+    assert response.status_code == 201
+    assert response.json()["energy_level"] == "medium"
+
+
+def test_create_task_rejects_invalid_energy_level(client, seed_user, seed_domain, auth_headers):
+    response = client.post(
+        "/tasks",
+        json=task_payload(seed_domain.id, energy_level="turbo"),
+        headers=auth_headers,
+    )
+    assert response.status_code == 422
+
+
+def test_create_task_rejects_non_positive_duration(client, seed_user, seed_domain, auth_headers):
+    response = client.post(
+        "/tasks",
+        json=task_payload(seed_domain.id, estimated_duration_minutes=0),
+        headers=auth_headers,
+    )
+    assert response.status_code == 422
+
+
+def test_update_task_domain_rejects_mismatched_objective(
+    client, seed_user, seed_domain, auth_headers
+):
+    other_domain = client.post(
+        "/domains",
+        json={"name": "school"},
+        headers=auth_headers,
+    ).json()
+    career_objective = client.post(
+        "/objectives",
+        json={"title": "Career goal", "domain_id": seed_domain.id},
+        headers=auth_headers,
+    ).json()
+    task = client.post(
+        "/tasks",
+        json=task_payload(seed_domain.id, objective_id=career_objective["id"]),
+        headers=auth_headers,
+    ).json()
+
+    response = client.patch(
+        f"/tasks/{task['id']}",
+        json={"domain_id": other_domain["id"]},
+        headers=auth_headers,
+    )
+    assert response.status_code == 400
+
+
 def test_task_objective_must_match_domain(client, seed_user, seed_domain, auth_headers):
     other_domain = client.post(
         "/domains",
@@ -100,7 +155,7 @@ def test_task_objective_must_match_domain(client, seed_user, seed_domain, auth_h
 
     response = client.post(
         "/tasks",
-        json=task_payload(seed_domain.id, objective_ids=[objective["id"]]),
+        json=task_payload(seed_domain.id, objective_id=objective["id"]),
         headers=auth_headers,
     )
     assert response.status_code == 400

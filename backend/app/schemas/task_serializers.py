@@ -2,7 +2,6 @@ from datetime import date
 
 from app.models.task import Task
 from app.schemas.task import TaskRead
-from app.services.objective_links import objective_ids_for_task
 
 
 def task_to_read(
@@ -29,9 +28,10 @@ def task_to_read(
         recurrence_until=task.recurrence_until,
         estimated_duration_minutes=task.estimated_duration_minutes,
         overdue_policy=task.overdue_policy,
+        energy_level=task.energy_level,
         domain_id=task.domain_id,
         event_id=task.event_id,
-        objective_ids=objective_ids_for_task(task),
+        objective_id=task.objective_id,
         series_id=series_id,
         occurrence_date=occurrence_date,
     )

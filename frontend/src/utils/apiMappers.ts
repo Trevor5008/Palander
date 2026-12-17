@@ -44,7 +44,7 @@ export type TaskFormState = {
   plannedDate: string;
   dueDate: string;
   dueTime: string;
-  objectiveIds: number[];
+  objectiveId: number | null;
   linkedEventId: string;
   isRecurring: boolean;
   recurrenceFreq: RecurrenceFreq;
@@ -127,7 +127,8 @@ export function taskFormToCreate(form: TaskFormState, domainId: number): TaskCre
     overdue_policy: form.overduePolicy,
     domain_id: domainId,
     event_id: form.linkedEventId ? Number(form.linkedEventId) : null,
-    objective_ids: form.objectiveIds,
+    objective_id: form.objectiveId,
+    energy_level: null,
   };
   if (form.isRecurring) {
     base.rrule = buildRrule(
@@ -220,7 +221,7 @@ export function taskReadToForm(task: TaskRead, domains: DomainRead[]): TaskFormS
     plannedDate: task.planned_for,
     dueDate: formatDateForInput(due),
     dueTime: formatTimeForInput(due),
-    objectiveIds: task.objective_ids ?? [],
+    objectiveId: task.objective_id,
     linkedEventId: task.event_id ? String(task.event_id) : "",
     isRecurring: task.is_recurring,
     recurrenceFreq: parseFreqFromRrule(task.rrule),

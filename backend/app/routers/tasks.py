@@ -8,8 +8,7 @@ from app.database import get_db
 from app.models.task import Task
 from app.schemas.task import TaskCreate, TaskRead, TaskUpdate
 from app.schemas.task_serializers import task_to_read
-from app.services.link_validation import validate_domain_and_objectives
-from app.services.objective_links import set_task_objectives
+from app.services.link_validation import validate_domain_and_objective
 from app.services.task_lifecycle import apply_task_status_change
 from app.services.task_recurrence_edit import delete_task_with_scope, patch_task_with_scope
 from app.services.tasks_list import list_tasks_in_range
@@ -34,14 +33,11 @@ def create_task(
     user_id: int = Depends(get_current_user_id),
     db: Session = Depends(get_db),
 ):
-    validate_domain_and_objectives(db, user_id, body.domain_id, body.objective_ids)
-    data = body.model_dump(exclude={"objective_ids"})
-    task = Task(**data, user_id=user_id)
+    validate_domain_and_objective(db, user_id, body.domain_id, body.objective_id)
+    task = Task(**body.model_dump(), user_id=user_id)
     if task.status == "completed" and task.completed_at is None:
         apply_task_status_change(task, "completed")
     db.add(task)
-    db.flush()
-    set_task_objectives(db, task, body.objective_ids)
     db.commit()
     db.refresh(task)
     return task_to_read(task)

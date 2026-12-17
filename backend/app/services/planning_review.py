@@ -2,7 +2,6 @@ from datetime import date, datetime, timedelta
 
 from sqlalchemy.orm import Session
 
-from app.models.associations import task_objectives
 from app.models.domain import Domain
 from app.models.objective import Objective
 from app.models.task import Task
@@ -56,10 +55,9 @@ def _event_minutes_in_range(events: list, domain_id: int, range_start: datetime,
 
 
 def _tasks_linked_to_objective(db: Session, user_id: int, objective_id: int):
-    return (
-        db.query(Task)
-        .join(task_objectives, Task.id == task_objectives.c.task_id)
-        .filter(Task.user_id == user_id, task_objectives.c.objective_id == objective_id)
+    return db.query(Task).filter(
+        Task.user_id == user_id,
+        Task.objective_id == objective_id,
     )
 
 
@@ -249,12 +247,12 @@ def build_planning_progress(db: Session, user_id: int, weeks: int = 8) -> Planni
             planned = sum(
                 1
                 for t in week_tasks
-                if obj.id in t.objective_ids and t.status == "active" and ws <= t.planned_for <= we
+                if t.objective_id == obj.id and t.status == "active" and ws <= t.planned_for <= we
             )
             completed = sum(
                 1
                 for t in week_tasks
-                if obj.id in t.objective_ids
+                if t.objective_id == obj.id
                 and t.status == "completed"
                 and t.completed_at is not None
                 and rs <= t.completed_at.replace(tzinfo=None) <= re

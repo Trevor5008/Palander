@@ -49,6 +49,7 @@ Engineering narrative (portfolio source): [`docs/portfolio-case-study.md`](docs/
 - [Versioning](#versioning)
 - [Project structure](#project-structure)
 - [Getting started](#getting-started)
+  - [Tests and lint checks](#tests-and-lint-checks)
 - [CI/CD](#cicd)
 - [License](#license)
 
@@ -89,16 +90,17 @@ Version in [`VERSION`](VERSION) (currently **0.13.0**). Backend `/health` and Op
 - `docs/` — schema, data-flow, design artifacts
 - `docker-compose.yml` — PostgreSQL + API for local development
 - `scripts/reset_demo.sh` — reset Compose volumes and seed recruiter demo data
+- `scripts/test-backend.sh` — backend pytest (bootstraps `backend/.venv` on first run)
 
 ## Getting started
 
 ### Prerequisites
 
-For **[Docker (recommended)](#docker-recommended)**: Docker and Node.js/npm (API + DB run in containers; no local Python venv required).
+**Typical setup:** [Docker](#docker-recommended) + Node.js/npm (API and PostgreSQL in Compose; frontend on the host).
 
-For **[Backend (native)](#backend-native)**: Python 3.12+, PostgreSQL (local install or the optional DB container below), and Node.js/npm for the frontend.
+**Optional:** [native backend](#backend-native) if you want `uvicorn --reload` outside a container — requires Python 3.12+ and PostgreSQL.
 
-**PostgreSQL via Docker (optional, native backend only):**
+**PostgreSQL only (for native backend):**
 
 ```bash
 docker run --name palander-db \
@@ -123,32 +125,29 @@ API: http://localhost:8000 (migrations run on startup). Then start the [frontend
 
 Step-by-step verification: [`docs/clean-checkout.md`](docs/clean-checkout.md).
 
+### Tests and lint checks
+
+| Scope | Command | Notes |
+|-------|---------|--------|
+| Backend | `./scripts/test-backend.sh` | SQLite in-memory; **does not use Docker**. First run installs Python deps into `backend/.venv` automatically. Do not run bare `pytest` from the repo root — that picks up system Python and misses FastAPI. |
+| Frontend | `cd frontend && npm test` | Vitest; `npm run test:watch` for watch mode |
+| Frontend build | `cd frontend && npm run build` | Typecheck + production bundle |
+
+CI runs the same backend and frontend checks (see [CI/CD](#cicd)).
+
 ### Backend (native)
 
-Skip this section if you use [Docker](#docker-recommended) for the API. Run Postgres first (see [Prerequisites](#prerequisites)), then:
+Skip if the API runs in [Docker](#docker-recommended). With Postgres available (see [Prerequisites](#prerequisites)):
 
 ```bash
 cd backend
-python -m venv .venv
-```
-
-Activate the venv:
-
-- macOS / Linux: `source .venv/bin/activate`
-- Windows (PowerShell): `.\.venv\Scripts\Activate.ps1`
-
-```bash
-pip install -r requirements-dev.txt
 cp .env.example .env
+pip install -r requirements-dev.txt   # use your preferred Python 3.12+ environment
 alembic upgrade head
 uvicorn app.main:app --reload
 ```
 
-Tests (venv required; activate as above, then):
-
-```bash
-cd backend && pytest
-```
+For parity with CI before opening a PR: `./scripts/test-backend.sh` from the repo root.
 
 ### Frontend
 
@@ -161,15 +160,7 @@ npm run dev
 
 Use `npm install` only when changing `package.json`; otherwise prefer `npm ci` for a lockfile-accurate install.
 
-Frontend unit tests (Vitest + React Testing Library):
-
-```bash
-cd frontend && npm test
-```
-
-Watch mode: `npm run test:watch`.
-
-Dev server: http://localhost:5173 → API at `VITE_API_URL` (default http://localhost:8000).
+Dev server: http://localhost:5173 → API at `VITE_API_URL` (default http://localhost:8000). Unit tests: [Tests and lint checks](#tests-and-lint-checks).
 
 **Local development credentials only** — seeded user `dev` / `dev`. Do **not** use these in deployed environments; set a strong `JWT_SECRET` and proper user accounts in production.
 

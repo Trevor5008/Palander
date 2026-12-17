@@ -95,7 +95,7 @@ sequenceDiagram
 
   Note over View,DB: Save
   Modal->>Mappers: eventFormToCreate / taskFormToCreate (or Update)
-  Mappers-->>Modal: JSON body with start_at, planned_for, due_at, domain_id, objective_ids
+  Mappers-->>Modal: JSON body with start_at, planned_for, due_at, domain_id, objectives (events: objective_ids; tasks: objective_id)
   alt Create
     Modal->>API: POST /events or POST /tasks
     API->>BE: create (link validation)
@@ -116,7 +116,7 @@ sequenceDiagram
 | `title` | `title` | `name` |
 | date + times | `start_at`, `end_at` | `planned_for`, `due_at` |
 | `domain` (slug) | `domain_id` | `domain_id` (required) |
-| objective checkboxes | `objective_ids` | `objective_ids` |
+| objectives | `objective_ids` (multi) | `objective_id` (optional, single) |
 | `linkedEventId` | — | `event_id` |
 
 ## Daily execution (0.11+)
@@ -160,8 +160,8 @@ Removed in 0.12 (migration 008). Upgrading from 0.11: see [`legacy-notes-export.
 
 - Events: RRULE expansion on `GET /events`; PATCH/DELETE accept `scope=occurrence|future|series` and `occurrence_start_at` for instance edits
 - Tasks: recurring series expand on `GET /tasks` and daily workspace; per-date state in `task_occurrences`; PATCH/DELETE use `occurrence_date` + `scope`; series fields include `timezone`, `recurrence_until`, `estimated_duration_minutes`, `overdue_policy` (`keep_overdue`, `skip_expired`, `carry_forward`)
-- Event modal: multi-select objectives; task recurrence mirrors event scope UX (**Starting on** for series, **Planned for** when editing one occurrence)
-- Multi-objective links: `objective_ids[]` on create/update (all objectives must belong to the entity domain)
+- Event modal: multi-select objectives on events; single optional objective on tasks; task recurrence mirrors event scope UX (**Starting on** for series, **Planned for** when editing one occurrence)
+- Links: events use `objective_ids[]` (all must belong to the event domain); tasks use optional `objective_id` (must belong to the task domain)
 
 ## Schedule import (0.6+ / PDF 0.8+)
 

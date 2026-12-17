@@ -9,6 +9,7 @@ if TYPE_CHECKING:
     from app.models.event import Event
     from app.models.objective import Objective
     from app.models.domain import Domain
+    from app.models.energy_log import EnergyLog
 
 class User(Base):
     __tablename__ = "users"
@@ -30,3 +31,4 @@ class User(Base):
     events: Mapped[list["Event"]] = relationship(back_populates="user")
     objectives: Mapped[list["Objective"]] = relationship(back_populates="user")
     domains: Mapped[list["Domain"]] = relationship(back_populates="user")
+    energy_logs: Mapped[list["EnergyLog"]] = relationship(back_populates="user")

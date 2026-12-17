@@ -17,7 +17,7 @@ def recurring_task_payload(domain_id: int, **overrides):
         "recurrence_until": until.isoformat(),
         "overdue_policy": "keep_overdue",
         "domain_id": domain_id,
-        "objective_ids": [],
+        "objective_id": None,
     }
     payload.update(overrides)
     return payload
