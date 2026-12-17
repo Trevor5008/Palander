@@ -1,0 +1,89 @@
+from datetime import date, datetime
+from decimal import Decimal
+from typing import Any, Literal
+
+from pydantic import BaseModel, Field
+
+EnergyBand = Literal["low", "medium", "high"]
+
+
+class ContextDomainItem(BaseModel):
+    id: int
+    name: str
+
+
+class ContextObjectiveItem(BaseModel):
+    id: int
+    title: str
+    status: str
+    domain_id: int
+    target_date: date | None = None
+    target_hours: Decimal | None = None
+
+
+class ContextEventItem(BaseModel):
+    id: int
+    title: str
+    start_at: datetime
+    end_at: datetime
+    domain_id: int
+    buffer_before_mins: int = 0
+    buffer_after_mins: int = 0
+    objective_ids: list[int] = Field(default_factory=list)
+    occurrence_start_at: datetime | None = None
+
+
+class ContextTaskItem(BaseModel):
+    id: int
+    name: str
+    planned_for: date
+    due_at: datetime
+    domain_id: int
+    objective_id: int | None = None
+    estimated_duration_minutes: int | None = None
+    energy_level: str | None = None
+
+
+class LatestEnergySnapshot(BaseModel):
+    score: int
+    logged_at: datetime
+    tags: list[Any] = Field(default_factory=list)
+    band: EnergyBand
+
+
+class RunwayWindowItem(BaseModel):
+    start_at: datetime
+    end_at: datetime
+    duration_mins: int
+
+
+class DomainActivityItem(BaseModel):
+    domain_id: int
+    domain_name: str
+    days_since_last_activity: int | None = None
+
+
+class ContextLimitsInfo(BaseModel):
+    objectives_cap: int
+    events_cap: int
+    tasks_cap: int
+    windows_cap: int
+    objectives_truncated: bool = False
+    events_truncated: bool = False
+    tasks_truncated: bool = False
+    windows_truncated: bool = False
+
+
+class AgentContextSnapshot(BaseModel):
+    assembled_at: datetime
+    horizon_start: date
+    horizon_end: date
+    timezone: str
+    domains: list[ContextDomainItem]
+    objectives: list[ContextObjectiveItem]
+    events: list[ContextEventItem]
+    tasks: list[ContextTaskItem]
+    latest_energy: LatestEnergySnapshot | None = None
+    free_runway_windows: list[RunwayWindowItem]
+    domain_activity: list[DomainActivityItem]
+    limits: ContextLimitsInfo

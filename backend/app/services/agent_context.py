@@ -1,0 +1,324 @@
+from __future__ import annotations
+
+from datetime import date, datetime, timedelta, time
+from zoneinfo import ZoneInfo
+
+from sqlalchemy.orm import Session
+
+from app.config import settings
+from app.models.domain import Domain
+from app.models.energy_log import EnergyLog
+from app.models.event import Event
+from app.models.objective import Objective
+from app.models.task import Task
+from app.schemas.agent_context import (
+    AgentContextSnapshot,
+    ContextDomainItem,
+    ContextEventItem,
+    ContextLimitsInfo,
+    ContextObjectiveItem,
+    ContextTaskItem,
+    DomainActivityItem,
+    EnergyBand,
+    LatestEnergySnapshot,
+    RunwayWindowItem,
+)
+from app.services.events_list import list_events_in_range
+from app.services.tasks_list import list_tasks_in_range
+
+CANONICAL_DOMAIN_SLUGS = frozenset({"career", "fitness", "finances", "school"})
+MAX_OBJECTIVES = 40
+MAX_EVENTS = 80
+MAX_TASKS = 80
+MAX_WINDOWS = 25
+RUNWAY_DAY_START_HOUR = 7
+RUNWAY_DAY_END_HOUR = 22
+MIN_RUNWAY_MINS = 30
+
+
+def score_to_energy_band(score: int) -> EnergyBand:
+    if score <= 4:
+        return "low"
+    if score <= 7:
+        return "medium"
+    return "high"
+
+
+def _is_timed_event(start_at: datetime, end_at: datetime) -> bool:
+    if start_at.hour == 0 and start_at.minute == 0 and end_at.hour == 23 and end_at.minute >= 59:
+        return False
+    return True
+
+
+def _to_local_naive(dt: datetime, tz: ZoneInfo) -> datetime:
+    if dt.tzinfo is None:
+        return dt
+    return dt.astimezone(tz).replace(tzinfo=None)
+
+
+def _merge_intervals(intervals: list[tuple[datetime, datetime]]) -> list[tuple[datetime, datetime]]:
+    if not intervals:
+        return []
+    sorted_iv = sorted(intervals, key=lambda x: x[0])
+    merged: list[tuple[datetime, datetime]] = [sorted_iv[0]]
+    for start, end in sorted_iv[1:]:
+        last_start, last_end = merged[-1]
+        if start <= last_end:
+            merged[-1] = (last_start, max(last_end, end))
+        else:
+            merged.append((start, end))
+    return merged
+
+
+def _compute_free_runway_windows(
+    events: list[ContextEventItem],
+    tasks: list[ContextTaskItem],
+    horizon_start: date,
+    horizon_end: date,
+    tz: ZoneInfo,
+) -> list[RunwayWindowItem]:
+    windows: list[RunwayWindowItem] = []
+    day = horizon_start
+    while day <= horizon_end:
+        day_start = datetime.combine(day, time(RUNWAY_DAY_START_HOUR, 0))
+        day_end = datetime.combine(day, time(RUNWAY_DAY_END_HOUR, 0))
+
+        busy: list[tuple[datetime, datetime]] = []
+        for ev in events:
+            if not _is_timed_event(ev.start_at, ev.end_at):
+                continue
+            start = _to_local_naive(ev.start_at, tz) - timedelta(minutes=ev.buffer_before_mins)
+            end = _to_local_naive(ev.end_at, tz) + timedelta(minutes=ev.buffer_after_mins)
+            if end <= day_start or start >= day_end:
+                continue
+            busy.append((max(start, day_start), min(end, day_end)))
+
+        for task in tasks:
+            if task.estimated_duration_minutes is None or task.estimated_duration_minutes <= 0:
+                continue
+            due_local = _to_local_naive(task.due_at, tz)
+            if due_local.date() != day:
+                continue
+            end = due_local
+            start = end - timedelta(minutes=task.estimated_duration_minutes)
+            if end <= day_start or start >= day_end:
+                continue
+            busy.append((max(start, day_start), min(end, day_end)))
+
+        busy = _merge_intervals(busy)
+        cursor = day_start
+        for b_start, b_end in busy:
+            if b_start > cursor:
+                gap_mins = int((b_start - cursor).total_seconds() // 60)
+                if gap_mins >= MIN_RUNWAY_MINS:
+                    windows.append(
+                        RunwayWindowItem(
+                            start_at=cursor,
+                            end_at=b_start,
+                            duration_mins=gap_mins,
+                        )
+                    )
+            cursor = max(cursor, b_end)
+        if day_end > cursor:
+            gap_mins = int((day_end - cursor).total_seconds() // 60)
+            if gap_mins >= MIN_RUNWAY_MINS:
+                windows.append(
+                    RunwayWindowItem(
+                        start_at=cursor,
+                        end_at=day_end,
+                        duration_mins=gap_mins,
+                    )
+                )
+        day += timedelta(days=1)
+
+    windows.sort(key=lambda w: (w.start_at, w.duration_mins))
+    return windows
+
+
+def _days_since_last_activity(
+    db: Session,
+    user_id: int,
+    domain_id: int,
+    today: date,
+) -> int | None:
+    latest: datetime | None = None
+
+    for obj in (
+        db.query(Objective)
+        .filter(Objective.user_id == user_id, Objective.domain_id == domain_id)
+        .all()
+    ):
+        if obj.updated_at and (latest is None or obj.updated_at > latest):
+            latest = obj.updated_at
+
+    for task in (
+        db.query(Task).filter(Task.user_id == user_id, Task.domain_id == domain_id).all()
+    ):
+        touch = task.completed_at or datetime.combine(task.planned_for, time.min)
+        if touch.tzinfo:
+            touch = touch.replace(tzinfo=None)
+        if latest is None or touch > latest:
+            latest = touch
+
+    for ev in db.query(Event).filter(Event.user_id == user_id, Event.domain_id == domain_id):
+        end = ev.end_at
+        if end.tzinfo:
+            end = end.replace(tzinfo=None)
+        if latest is None or end > latest:
+            latest = end
+
+    if latest is None:
+        return None
+    last_date = latest.date() if isinstance(latest, datetime) else today
+    return max(0, (today - last_date).days)
+
+
+def assemble_agent_context(
+    db: Session,
+    user_id: int,
+    *,
+    now: datetime | None = None,
+) -> AgentContextSnapshot:
+    tz_name = settings.agent_context_timezone
+    tz = ZoneInfo(tz_name)
+    if now is None:
+        now = datetime.now(tz)
+    assembled_at = now.astimezone(tz) if now.tzinfo else now.replace(tzinfo=tz)
+    today = assembled_at.date()
+    horizon_days = max(1, settings.agent_context_horizon_days)
+    horizon_end = today + timedelta(days=horizon_days - 1)
+
+    range_start = datetime.combine(today, time.min)
+    range_end = datetime.combine(horizon_end, time(23, 59, 59))
+
+    domains = (
+        db.query(Domain)
+        .filter(Domain.user_id == user_id, Domain.name.in_(CANONICAL_DOMAIN_SLUGS))
+        .order_by(Domain.name)
+        .all()
+    )
+    domain_items = [ContextDomainItem(id=d.id, name=d.name) for d in domains]
+
+    objectives_rows = (
+        db.query(Objective)
+        .filter(
+            Objective.user_id == user_id,
+            Objective.status.in_(("active", "paused")),
+        )
+        .order_by(Objective.title, Objective.id)
+        .all()
+    )
+    objectives_truncated = len(objectives_rows) > MAX_OBJECTIVES
+    objectives_rows = objectives_rows[:MAX_OBJECTIVES]
+    objective_items = [
+        ContextObjectiveItem(
+            id=o.id,
+            title=o.title,
+            status=o.status,
+            domain_id=o.domain_id,
+            target_date=o.target_date,
+            target_hours=o.target_hours,
+        )
+        for o in objectives_rows
+    ]
+
+    event_reads = list_events_in_range(db, user_id, range_start, range_end)
+    event_ids = {e.id for e in event_reads}
+    buffer_by_id: dict[int, Event] = {}
+    if event_ids:
+        for row in db.query(Event).filter(Event.id.in_(event_ids)):
+            buffer_by_id[row.id] = row
+
+    event_items_all: list[ContextEventItem] = []
+    for ev in event_reads:
+        if not _is_timed_event(ev.start_at, ev.end_at):
+            continue
+        meta = buffer_by_id.get(ev.id)
+        event_items_all.append(
+            ContextEventItem(
+                id=ev.id,
+                title=ev.title,
+                start_at=ev.start_at,
+                end_at=ev.end_at,
+                domain_id=ev.domain_id,
+                buffer_before_mins=meta.buffer_before_mins if meta else 0,
+                buffer_after_mins=meta.buffer_after_mins if meta else 0,
+                objective_ids=list(ev.objective_ids),
+                occurrence_start_at=ev.occurrence_start_at,
+            )
+        )
+    event_items_all.sort(key=lambda e: (e.start_at, e.id))
+    events_truncated = len(event_items_all) > MAX_EVENTS
+    event_items = event_items_all[:MAX_EVENTS]
+
+    task_reads = list_tasks_in_range(db, user_id, today, horizon_end)
+    active_tasks = [t for t in task_reads if t.status == "active"]
+    active_tasks.sort(key=lambda t: (t.planned_for, t.due_at, t.id))
+    tasks_truncated = len(active_tasks) > MAX_TASKS
+    task_items = [
+        ContextTaskItem(
+            id=t.id,
+            name=t.name,
+            planned_for=t.planned_for,
+            due_at=t.due_at,
+            domain_id=t.domain_id,
+            objective_id=t.objective_id,
+            estimated_duration_minutes=t.estimated_duration_minutes,
+            energy_level=t.energy_level,
+        )
+        for t in active_tasks[:MAX_TASKS]
+    ]
+
+    energy_row = (
+        db.query(EnergyLog)
+        .filter(EnergyLog.user_id == user_id)
+        .order_by(EnergyLog.logged_at.desc())
+        .first()
+    )
+    latest_energy: LatestEnergySnapshot | None = None
+    if energy_row is not None:
+        latest_energy = LatestEnergySnapshot(
+            score=energy_row.score,
+            logged_at=energy_row.logged_at,
+            tags=list(energy_row.tags or []),
+            band=score_to_energy_band(energy_row.score),
+        )
+
+    runway_all = _compute_free_runway_windows(
+        event_items, task_items, today, horizon_end, tz
+    )
+    windows_truncated = len(runway_all) > MAX_WINDOWS
+    runway = runway_all[:MAX_WINDOWS]
+
+    domain_activity = [
+        DomainActivityItem(
+            domain_id=d.id,
+            domain_name=d.name,
+            days_since_last_activity=_days_since_last_activity(db, user_id, d.id, today),
+        )
+        for d in domains
+    ]
+
+    return AgentContextSnapshot(
+        assembled_at=assembled_at,
+        horizon_start=today,
+        horizon_end=horizon_end,
+        timezone=tz_name,
+        domains=domain_items,
+        objectives=objective_items,
+        events=event_items,
+        tasks=task_items,
+        latest_energy=latest_energy,
+        free_runway_windows=runway,
+        domain_activity=domain_activity,
+        limits=ContextLimitsInfo(
+            objectives_cap=MAX_OBJECTIVES,
+            events_cap=MAX_EVENTS,
+            tasks_cap=MAX_TASKS,
+            windows_cap=MAX_WINDOWS,
+            objectives_truncated=objectives_truncated,
+            events_truncated=events_truncated,
+            tasks_truncated=tasks_truncated,
+            windows_truncated=windows_truncated,
+        ),
+    )

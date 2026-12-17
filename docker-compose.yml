@@ -20,13 +20,12 @@ services:
       dockerfile: backend/Dockerfile
     ports:
       - "8000:8000"
+    env_file:
+      - path: backend/.env
+        required: false
     environment:
-      DB_HOST: db
-      DB_PORT: "5432"
+      # Overrides localhost DATABASE_URL from backend/.env when present.
       DATABASE_URL: postgresql+psycopg2://postgres:postgres@db:5432/palander
-      CORS_ORIGINS: http://localhost:5173
-      JWT_SECRET: dev-compose-secret-change-me-32chars-min
-      JWT_EXPIRE_MINUTES: "10080"
     depends_on:
       db:
         condition: service_healthy

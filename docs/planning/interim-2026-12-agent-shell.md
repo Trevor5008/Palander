@@ -1,7 +1,7 @@
 # Interim sprint — Planning Co-Pilot shell
 
 **Window:** Dec 12, 2026 – Jan 10, 2027 (Pre-Spring 2027 interim)  
-**Status:** UI shell in frontend; **structured diff API** (`POST /agent/preview-diff`, `POST /agent/commit-diff`) on backend. Chat/LLM not wired yet.
+**Status:** UI shell in frontend (mock chat). Backend: **diff API** + **`POST /agent/chat`** (Gemini AI Studio). Frontend still needs to call `/agent/chat` and wire preview/commit.
 
 ## What shipped
 
@@ -26,8 +26,12 @@ Revision **010** adds `energy_logs`, event runway buffers, objective `target_hou
 - `POST /agent/commit-diff` — re-validates and applies the batch in one transaction (`client_ref` → id map for intra-batch links).
 - Bodies: [`backend/app/schemas/schedule_diff.py`](../../backend/app/schemas/schedule_diff.py).
 
+## Agent chat (Gemini)
+
+- `POST /agent/chat` — assembles bounded planning context (domains, objectives, events, tasks, energy, runway, domain activity), calls **Google Gemini** (`GEMINI_API_KEY`, `AGENT_CHAT_MODEL`), returns `reply` + `proposed_batch` + read-only `preview` (no DB writes).
+- Env: see [`.env.example`](../../backend/.env.example). Schedule PDF import still uses optional `SCHEDULE_PARSER_*` (separate).
+
 ## Follow-on
 
-- `POST /agent/chat` (or SSE) producing `ScheduleDiffBatch` JSON from natural language / syllabus text.
-- Wire Planning Co-Pilot diff manifest to preview/commit endpoints (replace local mock state).
+- Wire Planning Co-Pilot UI to `/agent/chat` and diff manifest to preview/commit endpoints.
 - Carry-forward and weekly allocation via co-pilot instead of static tables.
