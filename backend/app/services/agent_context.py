@@ -8,6 +8,7 @@ from sqlalchemy.orm import Session
 from app.config import settings
 from app.models.domain import Domain
 from app.models.energy_log import EnergyLog
+from app.models.event import Event
 from app.models.objective import Objective
 from app.schemas.agent_context import (
     AgentContextSnapshot,

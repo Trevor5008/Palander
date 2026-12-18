@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { createObjective, deleteObjective, updateObjective } from "../../api";
 import { formatDomainLabel } from "../../constants/domains";
 import { DomainNeglectBadge } from "../DomainNeglectBadge";
@@ -9,11 +9,20 @@ import type { ObjectiveRead, ObjectiveStatus } from "../../types/api";
 
 const STATUSES: ObjectiveStatus[] = ["active", "paused", "completed", "cancelled"];
 
-export function LiveObjectivesBoard() {
+type LiveObjectivesBoardProps = {
+  refreshToken?: number;
+};
+
+export function LiveObjectivesBoard({ refreshToken = 0 }: LiveObjectivesBoardProps) {
   const domains = useDomains();
   const { byDomainId } = useDomainActivity();
   const [showCancelled, setShowCancelled] = useState(false);
   const { objectives, loading, error, reload } = useObjectives();
+  useEffect(() => {
+    if (refreshToken > 0) {
+      void reload();
+    }
+  }, [refreshToken, reload]);
   const [draftTitle, setDraftTitle] = useState("");
   const [draftTargetDate, setDraftTargetDate] = useState("");
   const [draftDomainId, setDraftDomainId] = useState<number | "">("");

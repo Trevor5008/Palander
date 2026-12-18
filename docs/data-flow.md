@@ -181,6 +181,8 @@ Direct tooling (no LLM) can still call diff endpoints:
 
 Co-pilot and syllabus tooling can also send a **`ScheduleDiffBatch`** directly—no silent writes.
 
+**Planning UI (`/planning`):** Co-Pilot calls **`POST /agent/chat`** (conversation + staged batch), **`POST /agent/preview-diff`** (re-validate), and **`POST /agent/commit-diff`** (apply). The diff manifest shows per-operation field summaries from the preview payload; the Live Objectives board reloads after a successful commit.
+
 ```mermaid
 sequenceDiagram
   participant UI as Planning_CoPilot

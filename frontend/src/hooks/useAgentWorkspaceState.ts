@@ -1,5 +1,7 @@
 import { useCallback, useMemo, useState } from "react";
-import type { ChatMessage, DiffItem } from "../types/agentDiff";
+import { ApiError, commitScheduleDiff, postAgentChat, previewScheduleDiff } from "../api";
+import type { ChatMessage } from "../types/agentDiff";
+import type { ChatTurn, StagedBatch } from "../types/scheduleDiff";
 
 function newId(): string {
   return `${Date.now()}-${Math.random().toString(36).slice(2, 9)}`;
@@ -9,82 +11,172 @@ const WELCOME: ChatMessage = {
   id: "welcome",
   role: "assistant",
   content:
-    "Co-Pilot is in preview. Describe what you want to change in your objectives or schedule—I will stage proposals in the diff manifest for you to apply.",
+    "Describe what you want to change in your objectives or schedule—I will stage proposals in the diff manifest for you to preview and apply.",
   createdAt: new Date().toISOString(),
 };
 
-const SEED_DIFFS: DiffItem[] = [
-  {
-    id: "seed-1",
-    label: 'Pause objective "Semester rhythm" until January',
-    entityKind: "objective",
-    status: "staged",
-    summary: "status → paused",
-  },
-];
+type UseAgentWorkspaceStateOptions = {
+  onCommitSuccess?: () => void;
+  onObjectivesRefresh?: () => void;
+};
 
-export function useAgentWorkspaceState() {
+export function useAgentWorkspaceState(options: UseAgentWorkspaceStateOptions = {}) {
+  const { onCommitSuccess, onObjectivesRefresh } = options;
   const [messages, setMessages] = useState<ChatMessage[]>([WELCOME]);
-  const [diffs, setDiffs] = useState<DiffItem[]>(SEED_DIFFS);
+  const [batches, setBatches] = useState<StagedBatch[]>([]);
   const [sending, setSending] = useState(false);
+  const [chatError, setChatError] = useState<string | null>(null);
+  const [previewingId, setPreviewingId] = useState<string | null>(null);
+  const [applyingId, setApplyingId] = useState<string | null>(null);
 
-  const stagedDiffs = useMemo(
-    () => diffs.filter((d) => d.status === "staged"),
-    [diffs],
+  const stagedBatches = useMemo(
+    () => batches.filter((b) => b.status === "staged"),
+    [batches],
   );
 
-  const sendMessage = useCallback(async (text: string) => {
-    const trimmed = text.trim();
-    if (!trimmed) return;
-    const userMsg: ChatMessage = {
-      id: newId(),
-      role: "user",
-      content: trimmed,
-      createdAt: new Date().toISOString(),
-    };
-    setMessages((prev) => [...prev, userMsg]);
-    setSending(true);
-    await new Promise((r) => setTimeout(r, 400));
-    const assistantMsg: ChatMessage = {
-      id: newId(),
-      role: "assistant",
-      content:
-        "Got it. I staged a sample change in the diff manifest below—Apply or Dismiss when you are ready. (Live agent wiring comes in a later sprint.)",
-      createdAt: new Date().toISOString(),
-    };
-    setDiffs((prev) => [
-      ...prev,
-      {
+  const buildHistory = useCallback((): ChatTurn[] => {
+    return messages
+      .filter((m) => m.id !== "welcome" && (m.role === "user" || m.role === "assistant"))
+      .slice(-20)
+      .map((m) => ({
+        role: m.role as "user" | "assistant",
+        content: m.content,
+      }));
+  }, [messages]);
+
+  const sendMessage = useCallback(
+    async (text: string) => {
+      const trimmed = text.trim();
+      if (!trimmed) return;
+      const userMsg: ChatMessage = {
         id: newId(),
-        label: `Proposed: ${trimmed.slice(0, 80)}${trimmed.length > 80 ? "…" : ""}`,
-        entityKind: "other",
-        status: "staged",
-        summary: "Preview only — no database changes yet",
-      },
-    ]);
-    setMessages((prev) => [...prev, assistantMsg]);
-    setSending(false);
-  }, []);
+        role: "user",
+        content: trimmed,
+        createdAt: new Date().toISOString(),
+      };
+      setMessages((prev) => [...prev, userMsg]);
+      setSending(true);
+      setChatError(null);
+      try {
+        const history = buildHistory();
+        const response = await postAgentChat({ message: trimmed, history });
+        let replyText = response.reply;
+        if (response.llm_parse_errors.length > 0) {
+          replyText += `\n\n(Parser notes: ${response.llm_parse_errors.join("; ")})`;
+        }
+        const assistantMsg: ChatMessage = {
+          id: newId(),
+          role: "assistant",
+          content: replyText,
+          createdAt: new Date().toISOString(),
+        };
+        setMessages((prev) => [...prev, assistantMsg]);
 
-  const applyDiff = useCallback((id: string) => {
-    setDiffs((prev) =>
-      prev.map((d) => (d.id === id ? { ...d, status: "applied" as const } : d)),
-    );
-  }, []);
+        if (response.proposed_batch && response.proposed_batch.operations.length > 0) {
+          setBatches((prev) => [
+            ...prev,
+            {
+              id: newId(),
+              status: "staged",
+              batch: response.proposed_batch!,
+              preview: response.preview,
+              sourceReply: response.reply,
+              createdAt: new Date().toISOString(),
+            },
+          ]);
+        }
+      } catch (err) {
+        const message =
+          err instanceof ApiError
+            ? err.message
+            : err instanceof Error
+              ? err.message
+              : "Co-Pilot request failed";
+        setChatError(message);
+      } finally {
+        setSending(false);
+      }
+    },
+    [buildHistory],
+  );
 
-  const dismissDiff = useCallback((id: string) => {
-    setDiffs((prev) =>
-      prev.map((d) => (d.id === id ? { ...d, status: "dismissed" as const } : d)),
+  const previewBatch = useCallback(async (id: string) => {
+    const batch = batches.find((b) => b.id === id);
+    if (!batch || batch.status !== "staged") return;
+    setPreviewingId(id);
+    try {
+      const preview = await previewScheduleDiff(batch.batch);
+      setBatches((prev) =>
+        prev.map((b) =>
+          b.id === id ? { ...b, preview, commitError: null } : b,
+        ),
+      );
+    } catch (err) {
+      const message = err instanceof Error ? err.message : "Preview failed";
+      setBatches((prev) =>
+        prev.map((b) => (b.id === id ? { ...b, commitError: message } : b)),
+      );
+    } finally {
+      setPreviewingId(null);
+    }
+  }, [batches]);
+
+  const applyBatch = useCallback(
+    async (id: string) => {
+      const batch = batches.find((b) => b.id === id);
+      if (!batch || batch.status !== "staged") return;
+      setApplyingId(id);
+      try {
+        const result = await commitScheduleDiff(batch.batch);
+        if (!result.committed) {
+          setBatches((prev) =>
+            prev.map((b) =>
+              b.id === id
+                ? {
+                    ...b,
+                    commitError: result.errors.join("; ") || "Commit rejected",
+                  }
+                : b,
+            ),
+          );
+          return;
+        }
+        setBatches((prev) =>
+          prev.map((b) =>
+            b.id === id ? { ...b, status: "applied" as const, commitError: null } : b,
+          ),
+        );
+        onCommitSuccess?.();
+        onObjectivesRefresh?.();
+      } catch (err) {
+        const message = err instanceof Error ? err.message : "Apply failed";
+        setBatches((prev) =>
+          prev.map((b) => (b.id === id ? { ...b, commitError: message } : b)),
+        );
+      } finally {
+        setApplyingId(null);
+      }
+    },
+    [batches, onCommitSuccess, onObjectivesRefresh],
+  );
+
+  const dismissBatch = useCallback((id: string) => {
+    setBatches((prev) =>
+      prev.map((b) => (b.id === id ? { ...b, status: "dismissed" as const } : b)),
     );
   }, []);
 
   return {
     messages,
-    diffs,
-    stagedDiffs,
+    batches,
+    stagedBatches,
     sending,
+    chatError,
+    previewingId,
+    applyingId,
     sendMessage,
-    applyDiff,
-    dismissDiff,
+    previewBatch,
+    applyBatch,
+    dismissBatch,
   };
 }

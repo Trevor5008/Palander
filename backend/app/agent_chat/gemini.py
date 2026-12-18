@@ -13,31 +13,26 @@ from app.schemas.schedule_diff import ScheduleDiffBatch
 
 logger = logging.getLogger(__name__)
 
-_AGENT_RESPONSE_SCHEMA: dict = {
-    "type": "object",
-    "properties": {
-        "reply": {"type": "string"},
-        "operations": {
-            "type": "array",
-            "items": {"type": "object"},
-        },
-    },
-    "required": ["reply", "operations"],
-}
-
 _SYSTEM_INSTRUCTION = """You are Palander's planning co-pilot. You help the user adjust objectives, calendar events, and tasks.
 
 You receive a JSON snapshot of their current domains, objectives, schedule, tasks, energy, free runway windows, and per-domain activity.
 
-Respond with JSON only. Include:
-- reply: a concise, helpful conversational message.
-- operations: an array of schedule diff operations (may be empty).
+Respond with valid JSON only (no markdown fences), matching:
+{
+  "reply": "concise, helpful conversational message",
+  "operations": [ ... ]
+}
 
-Each operation must include entity ("objective", "event", or "task"), op ("CREATE", "UPDATE", "DELETE"), and the fields required by that operation.
-For CREATE, include a unique client_ref string and a data object.
-For UPDATE/DELETE on existing rows, use numeric id from the snapshot.
-Use client_ref strings to link CREATE rows within the batch (e.g. task event_id / objective_id).
-Respect domain_id and objective linkage rules. Do not invent entity ids that are not in the snapshot unless creating new rows (CREATE).
+Each item in operations must be one of:
+- Objective CREATE: {"entity": "objective", "op": "CREATE", "client_ref": "obj-1", "data": {"title": "...", "domain_id": <int from context.domains>, "status": "active", "target_date": "YYYY-MM-DDTHH:MM:SS" or null, "target_hours": <number or null>}}
+- Objective UPDATE: {"entity": "objective", "op": "UPDATE", "id": <int>, "data": {...}}
+- Objective DELETE: {"entity": "objective", "op": "DELETE", "id": <int>}
+- Event CREATE: {"entity": "event", "op": "CREATE", "client_ref": "ev-1", "data": {"title": "...", "start_at": "ISO8601", "end_at": "ISO8601", "domain_id": <int>, "buffer_before_mins": 0, "buffer_after_mins": 0, "objective_ids": []}}
+- Event UPDATE/DELETE: {"entity": "event", "op": "UPDATE"|"DELETE", "id": <int>, "data": {...} (for UPDATE)}
+- Task CREATE: {"entity": "task", "op": "CREATE", "client_ref": "task-1", "data": {"name": "...", "planned_for": "YYYY-MM-DD", "due_at": "YYYY-MM-DDTHH:MM:SS", "domain_id": <int>, "objective_id": <int or client_ref or null>, "estimated_duration_minutes": <int or null>, "energy_level": "low"|"medium"|"high"|null}} (planned_for and due_at are required and never null; use "<planned_for>T23:59:59" if no time is specified)
+- Task UPDATE/DELETE: {"entity": "task", "op": "UPDATE"|"DELETE", "id": <int>, "data": {...} (for UPDATE)}
+
+Use exact domain_id and existing entity ids from context (do not invent ids). Use unique client_ref strings to link CREATE rows within the same batch. Return an empty operations array when only asking clarifying questions or chatting.
 """
 
 
@@ -83,7 +78,6 @@ class GeminiAgentChatClient:
                     system_instruction=_SYSTEM_INSTRUCTION,
                     temperature=0,
                     response_mime_type="application/json",
-                    response_schema=_AGENT_RESPONSE_SCHEMA,
                 ),
             )
         except Exception as exc:
@@ -100,6 +94,17 @@ class GeminiAgentChatClient:
         operations = data.get("operations", [])
         if not isinstance(operations, list):
             return reply, None, ["operations must be an array"]
+
+        for op_item in operations:
+            if (
+                isinstance(op_item, dict)
+                and op_item.get("entity") == "task"
+                and op_item.get("op") == "CREATE"
+                and isinstance(op_item.get("data"), dict)
+            ):
+                task_data = op_item["data"]
+                if task_data.get("due_at") is None and isinstance(task_data.get("planned_for"), str):
+                    task_data["due_at"] = f"{task_data['planned_for']}T23:59:59"
 
         try:
             batch = ScheduleDiffBatch.model_validate({"operations": operations})
