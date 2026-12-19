@@ -23,10 +23,18 @@ type ViewNavProps = {
   dateQuery: string;
   className?: string;
   linkClassName?: string;
+  /** Classes for the Weekly link only, used to hide it on phones. */
+  weeklyLinkClassName?: string;
 };
 
-function ViewNav({ dateQuery, className = "", linkClassName = "" }: ViewNavProps) {
+function ViewNav({
+  dateQuery,
+  className = "",
+  linkClassName = "",
+  weeklyLinkClassName = "",
+}: ViewNavProps) {
   const cls = (state: { isActive: boolean }) => `${navLinkClass(state)} ${linkClassName}`;
+  const weeklyCls = (state: { isActive: boolean }) => `${cls(state)} ${weeklyLinkClassName}`;
   return (
     <nav className={`items-center gap-1 ${className}`} aria-label="Views">
       <NavLink to={{ pathname: "/", search: dateQuery }} end className={cls}>
@@ -35,7 +43,7 @@ function ViewNav({ dateQuery, className = "", linkClassName = "" }: ViewNavProps
       <NavLink to="/planning" className={cls}>
         Planning
       </NavLink>
-      <NavLink to={{ pathname: "/weekly", search: dateQuery }} className={cls}>
+      <NavLink to={{ pathname: "/weekly", search: dateQuery }} className={weeklyCls}>
         Weekly
       </NavLink>
       <NavLink to={{ pathname: "/monthly", search: dateQuery }} className={cls}>
@@ -150,6 +158,7 @@ export function Header({ widthClass = LAYOUT_WIDTH_DEFAULT }: HeaderProps) {
           dateQuery={dateQuery}
           className="flex w-full lg:hidden"
           linkClassName="flex-1 py-1.5 text-center"
+          weeklyLinkClassName="hidden md:block"
         />
       </div>
     </header>

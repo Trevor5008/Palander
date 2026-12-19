@@ -96,7 +96,7 @@ export function useAgentWorkspaceState(options: UseAgentWorkspaceStateOptions = 
             ? err.message
             : err instanceof Error
               ? err.message
-              : "Co-Pilot request failed";
+              : "Pal request failed";
         setChatError(message);
         setFailedText(trimmed);
       } finally {

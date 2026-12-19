@@ -13,7 +13,7 @@ from app.schemas.schedule_diff import ScheduleDiffBatch
 
 logger = logging.getLogger(__name__)
 
-_SYSTEM_INSTRUCTION = """You are Palander's planning co-pilot. You help the user adjust objectives, calendar events, and tasks.
+_SYSTEM_INSTRUCTION = """You are Pal, Palander's planning assistant. You help the user adjust objectives, calendar events, and tasks.
 
 You receive a JSON snapshot of their current domains, objectives, schedule, tasks, energy, free runway windows, and per-domain activity.
 

@@ -2,9 +2,10 @@ import { Route, Routes, useLocation } from "react-router-dom";
 import { Header } from "./components/Header";
 import { ProtectedRoute } from "./components/ProtectedRoute";
 import { DailyRedirect } from "./components/DailyRedirect";
+import { DesktopOnlyRoute } from "./components/DesktopOnlyRoute";
 import { isViewportHeightWorkspacePath } from "./constants/layout";
 import { useLayoutWidth } from "./hooks/useLayoutWidth";
-import { CalendarView } from "./pages/CalendarView";
+import { MonthlyView } from "./pages/MonthlyView";
 import { WeeklyView } from "./pages/WeeklyView";
 import { DailyView } from "./pages/DailyView";
 import { PlanningView } from "./pages/PlanningView";
@@ -41,8 +42,15 @@ export function App() {
                     <Route path="/" element={<DailyView />} />
                     <Route path="/planning" element={<PlanningView />} />
                     <Route path="/daily" element={<DailyRedirect />} />
-                    <Route path="/weekly" element={<WeeklyView />} />
-                    <Route path="/monthly" element={<CalendarView />} />
+                    <Route
+                        path="/weekly"
+                        element={
+                            <DesktopOnlyRoute>
+                                <WeeklyView />
+                            </DesktopOnlyRoute>
+                        }
+                    />
+                    <Route path="/monthly" element={<MonthlyView />} />
                 </Route>
             </Routes>
         </AppShell>

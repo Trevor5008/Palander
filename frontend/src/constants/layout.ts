@@ -19,7 +19,7 @@ export function isPlanningWorkspacePath(pathname: string): boolean {
     return pathname === "/planning";
 }
 
-/** Full viewport height under header (timelines, planning co-pilot workspace). */
+/** Full viewport height under header (timelines, planning Pal workspace). */
 export function isViewportHeightWorkspacePath(pathname: string): boolean {
     return isCalendarPath(pathname) || isDailyWorkspacePath(pathname) || isPlanningWorkspacePath(pathname);
 }

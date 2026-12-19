@@ -15,11 +15,11 @@ export function PlanningView() {
   });
 
   return (
-    <section className="flex min-h-0 flex-1 flex-col gap-3 overflow-hidden">
+    <section className="flex min-h-0 flex-1 flex-col gap-2 overflow-hidden sm:gap-3">
       <header className="shrink-0">
-        <h1 className="text-3xl text-text">Planning</h1>
-        <p className="mt-1 text-sm text-text-muted">
-          Live objectives and Co-Pilot—stage changes in the diff manifest before applying.
+        <h1 className="text-2xl text-text sm:text-3xl">Planning</h1>
+        <p className="mt-1 hidden text-sm text-text-muted sm:block">
+          Live objectives and Pal—stage changes in the diff manifest before applying.
         </p>
       </header>
 

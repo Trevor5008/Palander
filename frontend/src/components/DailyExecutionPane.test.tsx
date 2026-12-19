@@ -94,7 +94,7 @@ describe("DailyExecutionPane", () => {
     expect(screen.getByText("Today standalone")).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: /overdue \(1\)/i })).toBeInTheDocument();
     expect(screen.getByText("DSA practice")).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: /completed today \(1\)/i })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /completed \(1\)/i })).toBeInTheDocument();
   });
 
   it("completing a recurring overdue occurrence sends occurrence-scoped PATCH and refreshes", async () => {
@@ -123,5 +123,17 @@ describe("DailyExecutionPane", () => {
     await user.click(within(todayRow!).getByRole("button", { name: "Complete" }));
 
     expect(updateTaskMock).toHaveBeenCalledWith(1, { status: "completed" }, undefined);
+  });
+
+  it("mark incomplete restores a completed task to active", async () => {
+    const user = userEvent.setup();
+    renderPane();
+
+    await user.click(screen.getByRole("button", { name: /completed \(1\)/i }));
+    const completedRow = screen.getByText("Morning review").closest("li");
+    expect(completedRow).not.toBeNull();
+    await user.click(within(completedRow!).getByRole("button", { name: "Mark incomplete" }));
+
+    expect(updateTaskMock).toHaveBeenCalledWith(99, { status: "active" }, undefined);
   });
 });

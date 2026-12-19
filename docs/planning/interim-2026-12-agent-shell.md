@@ -1,15 +1,15 @@
-# Interim sprint — Planning Co-Pilot shell
+# Interim sprint — Planning Pal shell
 
 **Window:** Dec 12, 2026 – Jan 10, 2027 (Pre-Spring 2027 interim)  
-**Status:** Co-Pilot wired to live **`POST /agent/chat`**, **`POST /agent/preview-diff`**, and **`POST /agent/commit-diff`**; objectives board refreshes after commit.
+**Status:** Pal wired to live **`POST /agent/chat`**, **`POST /agent/preview-diff`**, and **`POST /agent/commit-diff`**; objectives board refreshes after commit.
 
 ## What shipped
 
 - `/planning` is a **viewport-height** two-pane workspace:
   - **Live Objectives Board** — existing objective CRUD by domain (from legacy Objectives tab).
-  - **Co-Pilot** — Gemini chat via `/agent/chat`; proposals stage as batches in the diff manifest.
+  - **Pal** — Gemini chat via `/agent/chat`; proposals stage as batches in the diff manifest.
   - **Diff manifest** — batch-level Preview / Apply / Dismiss with field-level preview summaries.
-- **Mobile (`< md` / 768px):** segmented toggle switches between Objectives and Co-Pilot panes.
+- **Mobile (`< md` / 768px):** segmented toggle switches between Objectives and Pal panes.
 - **Removed from route:** Weekly review and Progress summary tabs (components remain in repo for now; APIs unchanged).
 
 ## Re-capture demo media
@@ -38,5 +38,5 @@ Revision **010** adds `energy_logs`, event runway buffers, objective `target_hou
 
 ## Follow-on
 
-- Carry-forward and weekly allocation via co-pilot instead of static tables.
+- Carry-forward and weekly allocation via Pal instead of static tables.
 - Refresh demo screenshot after UX stabilizes.
