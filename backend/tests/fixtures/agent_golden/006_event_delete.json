@@ -1,0 +1,12 @@
+{
+  "id": "event_delete",
+  "model_response": {
+    "reply": "Deleting the event.",
+    "operations": [{ "entity": "event", "op": "DELETE", "id": 7 }]
+  },
+  "expect": {
+    "parse_errors_empty": true,
+    "operation_count": 1,
+    "first_operation": { "entity": "event", "op": "DELETE" }
+  }
+}

@@ -23,7 +23,7 @@ jobs:
       - name: Install dependencies
         run: pip install -r requirements-dev.txt
 
-      - name: Run pytest
+      - name: Run pytest (includes agent golden eval)
         run: pytest
 
   frontend-build:

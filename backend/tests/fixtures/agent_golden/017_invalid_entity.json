@@ -1,0 +1,11 @@
+{
+  "id": "invalid_entity",
+  "model_response": {
+    "reply": "Unknown.",
+    "operations": [{ "entity": "habit", "op": "CREATE", "client_ref": "h1", "data": {} }]
+  },
+  "expect": {
+    "parse_errors_nonempty": true,
+    "batch_null": true
+  }
+}

@@ -1,0 +1,9 @@
+{
+  "id": "malformed_json",
+  "raw_text": "{this is not valid json",
+  "expect": {
+    "parse_errors_nonempty": true,
+    "batch_null": true,
+    "error_contains": "non-JSON"
+  }
+}

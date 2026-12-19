@@ -1,0 +1,19 @@
+{
+  "id": "objective_update",
+  "model_response": {
+    "reply": "Updating the objective title.",
+    "operations": [
+      {
+        "entity": "objective",
+        "op": "UPDATE",
+        "id": 5,
+        "data": { "title": "Renamed goal" }
+      }
+    ]
+  },
+  "expect": {
+    "parse_errors_empty": true,
+    "operation_count": 1,
+    "first_operation": { "entity": "objective", "op": "UPDATE" }
+  }
+}
