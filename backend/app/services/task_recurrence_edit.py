@@ -38,6 +38,8 @@ def patch_task_with_scope(
     updates = body.model_dump(exclude_unset=True)
 
     if scope == "series" or not task.is_recurring:
+        if updates.get("domain_id") is None:
+            updates.pop("domain_id", None)
         domain_id = updates.get("domain_id", task.domain_id)
         if "domain_id" in updates or "objective_id" in updates:
             objective_id = (
@@ -76,7 +78,9 @@ def patch_task_with_scope(
             elif new_status == "cancelled":
                 occ.skipped_at = None
         if "objective_id" in updates:
-            domain_id = updates.get("domain_id", task.domain_id)
+            domain_id = updates.get("domain_id")
+            if domain_id is None:
+                domain_id = task.domain_id
             validate_domain_and_objective(db, task.user_id, domain_id, updates["objective_id"])
             task.objective_id = updates["objective_id"]
         return task

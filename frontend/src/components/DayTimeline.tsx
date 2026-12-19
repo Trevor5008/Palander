@@ -10,12 +10,13 @@ import {
 } from "../constants/time";
 import { useCurrentTime } from "../hooks/useCurrentTime";
 import type { DomainRead, EventRead, TaskRead } from "../types/api";
-import { isSamePlannedDay, partitionEvents } from "../utils/apiMappers";
+import { partitionEvents } from "../utils/apiMappers";
 import { getEventsForDay } from "../utils/eventSegments";
 import { formatDayName, isSameDay } from "../utils/date";
 import { eventOccurrenceKey } from "../utils/recurrence";
 import {
   getEventBlockStyle,
+  getTimeOffsetPx,
   measureRowHeight,
   scrollTimelineToTime,
 } from "../utils/timeline";
@@ -48,7 +49,6 @@ export function DayTimeline({
 
   const dayEvents = getEventsForDay(events, selectedDate);
   const { timed } = partitionEvents(dayEvents);
-  const dayTasks = tasks.filter((t) => isSamePlannedDay(t.planned_for, selectedDate));
 
   useLayoutEffect(() => {
     const container = scrollRef.current;
@@ -79,28 +79,6 @@ export function DayTimeline({
         </div>
       )}
 
-      {dayTasks.length > 0 && (
-        <div className="flex flex-wrap gap-2 border-b border-border px-4 py-2">
-          {dayTasks.map((task) => {
-            const colors = getDomainClassesById(task.domain_id, domains);
-            const obj = objectiveLabels(
-              task.objective_id != null ? [task.objective_id] : [],
-            );
-            return (
-              <button
-                key={`${task.id}-${task.occurrence_date ?? task.planned_for}`}
-                type="button"
-                onClick={() => onEditTask(task)}
-                className={colors.chip}
-              >
-                {task.name}
-                {obj ? ` · ${obj}` : ""}
-              </button>
-            );
-          })}
-        </div>
-      )}
-
       <div
         ref={scrollRef}
         className="relative overflow-y-auto"
@@ -114,6 +92,27 @@ export function DayTimeline({
               rowHeight={rowHeight}
             />
           )}
+
+          {tasks.map((task) => {
+            const due = new Date(task.due_at);
+            const top = getTimeOffsetPx(due.getHours(), due.getMinutes(), rowHeight);
+            const colors = getDomainClassesById(task.domain_id, domains);
+            const obj = objectiveLabels(
+              task.objective_id != null ? [task.objective_id] : [],
+            );
+            return (
+              <button
+                key={`${task.id}-${task.occurrence_date ?? task.planned_for}`}
+                type="button"
+                onClick={() => onEditTask(task)}
+                className={`absolute left-16 right-2 z-10 text-left ${colors.chip}`}
+                style={{ top, height: rowHeight * 0.35 }}
+              >
+                {task.name}
+                {obj ? ` · ${obj}` : ""}
+              </button>
+            );
+          })}
 
           {timed.map((event) => {
             const blockStyle = getEventBlockStyle(event, rowHeight, selectedDate);
