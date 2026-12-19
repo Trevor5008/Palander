@@ -19,6 +19,32 @@ function navLinkClass({ isActive }: { isActive: boolean }) {
   ].join(" ");
 }
 
+type ViewNavProps = {
+  dateQuery: string;
+  className?: string;
+  linkClassName?: string;
+};
+
+function ViewNav({ dateQuery, className = "", linkClassName = "" }: ViewNavProps) {
+  const cls = (state: { isActive: boolean }) => `${navLinkClass(state)} ${linkClassName}`;
+  return (
+    <nav className={`items-center gap-1 ${className}`} aria-label="Views">
+      <NavLink to={{ pathname: "/", search: dateQuery }} end className={cls}>
+        Daily
+      </NavLink>
+      <NavLink to="/planning" className={cls}>
+        Planning
+      </NavLink>
+      <NavLink to={{ pathname: "/weekly", search: dateQuery }} className={cls}>
+        Weekly
+      </NavLink>
+      <NavLink to={{ pathname: "/monthly", search: dateQuery }} className={cls}>
+        Monthly
+      </NavLink>
+    </nav>
+  );
+}
+
 type HeaderProps = {
   widthClass?: string;
 };
@@ -51,33 +77,20 @@ export function Header({ widthClass = LAYOUT_WIDTH_DEFAULT }: HeaderProps) {
   }
 
   return (
-    <header className="border-b border-border bg-surface px-6 py-4">
+    <header className="shrink-0 border-b border-border bg-surface px-3 py-2 sm:px-6 lg:py-4">
       <div
-        className={`mx-auto grid w-full grid-cols-[1fr_auto_1fr] items-center gap-4 ${widthClass}`}
+        className={`mx-auto flex w-full flex-wrap items-center gap-x-3 gap-y-2 lg:grid lg:grid-cols-[1fr_auto_1fr] lg:gap-4 ${widthClass}`}
       >
-        <h1 className="text-2xl text-text">Palander</h1>
+        <h1 className="text-xl text-text sm:text-2xl">Palander</h1>
         <time
           dateTime={now.toISOString()}
-          className="text-base font-medium tabular-nums text-text"
+          className="hidden text-base font-medium tabular-nums text-text lg:block"
           aria-live="off"
         >
           {clockLabel}
         </time>
-        <div className="flex items-center justify-end gap-4 text-sm">
-          <nav className="flex items-center gap-1" aria-label="Views">
-            <NavLink to={{ pathname: "/", search: dateQuery }} end className={navLinkClass}>
-              Daily
-            </NavLink>
-            <NavLink to="/planning" className={navLinkClass}>
-              Planning
-            </NavLink>
-            <NavLink to={{ pathname: "/weekly", search: dateQuery }} className={navLinkClass}>
-              Weekly
-            </NavLink>
-            <NavLink to={{ pathname: "/monthly", search: dateQuery }} className={navLinkClass}>
-              Monthly
-            </NavLink>
-          </nav>
+        <div className="ml-auto flex items-center justify-end gap-2 text-sm sm:gap-4 lg:ml-0">
+          <ViewNav dateQuery={dateQuery} className="hidden lg:flex" />
           {showEnergyCheckIn && (
             <EnergyCheckInControl
               currentTier={energy.currentTier}
@@ -99,13 +112,13 @@ export function Header({ widthClass = LAYOUT_WIDTH_DEFAULT }: HeaderProps) {
             )}
           </button>
           {user && (
-            <div className="flex items-center gap-2 border-l border-border pl-4">
+            <div className="flex items-center gap-2 sm:border-l sm:border-border sm:pl-4">
               <img
                 src={AVATAR_PLACEHOLDER_SRC}
                 alt=""
                 width={36}
                 height={36}
-                className="h-9 w-9 rounded-full border border-border object-cover"
+                className="hidden h-9 w-9 rounded-full border border-border object-cover sm:block"
               />
               <Menu as="div" className="relative">
                 <MenuButton
@@ -133,6 +146,11 @@ export function Header({ widthClass = LAYOUT_WIDTH_DEFAULT }: HeaderProps) {
             </div>
           )}
         </div>
+        <ViewNav
+          dateQuery={dateQuery}
+          className="flex w-full lg:hidden"
+          linkClassName="flex-1 py-1.5 text-center"
+        />
       </div>
     </header>
   );

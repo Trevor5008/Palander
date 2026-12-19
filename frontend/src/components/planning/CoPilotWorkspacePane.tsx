@@ -8,6 +8,8 @@ type CoPilotWorkspacePaneProps = Pick<
   | "sending"
   | "chatError"
   | "sendMessage"
+  | "failedText"
+  | "retryLast"
   | "batches"
   | "stagedBatches"
   | "previewingId"
@@ -22,6 +24,8 @@ export function CoPilotWorkspacePane({
   sending,
   chatError,
   sendMessage,
+  failedText,
+  retryLast,
   batches,
   stagedBatches,
   previewingId,
@@ -36,9 +40,11 @@ export function CoPilotWorkspacePane({
         messages={messages}
         sending={sending}
         error={chatError}
+        onRetry={failedText ? retryLast : undefined}
         onSend={sendMessage}
       />
       <DiffManifestDrawer
+        key={stagedBatches.length > 0 ? "has-staged" : "empty"}
         batches={batches}
         stagedCount={stagedBatches.length}
         previewingId={previewingId}

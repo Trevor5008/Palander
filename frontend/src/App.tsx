@@ -2,7 +2,7 @@ import { Route, Routes, useLocation } from "react-router-dom";
 import { Header } from "./components/Header";
 import { ProtectedRoute } from "./components/ProtectedRoute";
 import { DailyRedirect } from "./components/DailyRedirect";
-import { isViewportHeightWorkspacePath, LAYOUT_HEADER_OFFSET } from "./constants/layout";
+import { isViewportHeightWorkspacePath } from "./constants/layout";
 import { useLayoutWidth } from "./hooks/useLayoutWidth";
 import { CalendarView } from "./pages/CalendarView";
 import { WeeklyView } from "./pages/WeeklyView";
@@ -16,14 +16,15 @@ function AppShell({ children }: { children: React.ReactNode }) {
     const useViewportHeight = isViewportHeightWorkspacePath(pathname);
 
     return (
-        <div className="min-h-screen bg-bg text-text">
+        <div
+            className={`bg-bg text-text ${useViewportHeight ? "flex h-dvh flex-col" : "min-h-screen"}`}
+        >
             <Header widthClass={widthClass} />
             <main
                 className={`mx-auto w-full ${widthClass} ${useViewportHeight
-                    ? "flex flex-col px-6 pb-4"
-                    : "max-h-screen overflow-hidden px-6 py-8"
+                    ? "flex min-h-0 flex-1 flex-col px-2 pb-2 pt-2 sm:px-6 sm:pb-4 sm:pt-0"
+                    : "max-h-screen overflow-hidden px-3 py-6 sm:px-6 sm:py-8"
                     }`}
-                style={useViewportHeight ? { height: `calc(100dvh - ${LAYOUT_HEADER_OFFSET})` } : undefined}
             >
                 {children}
             </main>
