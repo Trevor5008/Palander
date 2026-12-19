@@ -24,8 +24,8 @@ export function DateNavBar({
   center,
 }: DateNavBarProps) {
   return (
-    <div className="grid grid-cols-3 items-center border-b border-border px-4 py-3">
-      <div className="flex items-center gap-1">
+    <div className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-2 border-b border-border px-2 py-2 sm:grid-cols-3 sm:px-4 sm:py-3">
+      <div className="flex items-center gap-0.5 sm:gap-1">
         <button
           type="button"
           aria-label={prevLabel}
@@ -45,13 +45,17 @@ export function DateNavBar({
         <button
           type="button"
           onClick={onToday}
-          className="ml-1 rounded border border-border px-3 py-1 text-sm font-medium text-today hover:bg-bg"
+          className="ml-1 rounded border border-border px-2 py-1 text-sm font-medium text-today hover:bg-bg sm:px-3"
         >
           Today
         </button>
       </div>
 
-      {center ?? <h2 className="font-display text-center text-base text-text">{label}</h2>}
+      {center ?? (
+        <h2 className="font-display truncate whitespace-nowrap text-center text-sm text-text sm:text-base">
+          {label}
+        </h2>
+      )}
 
       <div className="flex justify-end">
         <AddEntryButton onClick={onAdd} />

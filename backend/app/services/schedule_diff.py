@@ -316,8 +316,24 @@ def _objective_create_data(data: ObjectiveDiffCreate) -> dict[str, Any]:
     return payload
 
 
+def _strip_none_keys(payload: dict, non_nullable: frozenset[str]) -> dict:
+    for key in non_nullable:
+        if key in payload and payload[key] is None:
+            payload.pop(key)
+    return payload
+
+
+_OBJ_NON_NULLABLE = frozenset({"title", "status", "domain_id"})
+_EVENT_NON_NULLABLE = frozenset(
+    {"title", "start_at", "end_at", "is_recurring", "buffer_before_mins", "buffer_after_mins", "domain_id", "objective_ids"}
+)
+_TASK_NON_NULLABLE = frozenset(
+    {"name", "planned_for", "due_at", "status", "is_recurring", "overdue_policy", "domain_id"}
+)
+
+
 def _apply_objective_update(objective: Objective, data: ObjectiveDiffUpdate) -> None:
-    updates = data.model_dump(exclude_unset=True)
+    updates = _strip_none_keys(data.model_dump(exclude_unset=True), _OBJ_NON_NULLABLE)
     if "target_date" in updates and updates["target_date"] is not None:
         updates["target_date"] = updates["target_date"].date()
     if "status" in updates:
@@ -426,7 +442,9 @@ def commit_schedule_diff(
             )
             if event is None:
                 raise RuntimeError("Event not found")
-            raw_event = op.data.model_dump(exclude_unset=True)
+            raw_event = _strip_none_keys(
+                op.data.model_dump(exclude_unset=True), _EVENT_NON_NULLABLE
+            )
             if "objective_ids" in raw_event and raw_event["objective_ids"] is not None:
                 resolved, ref_errs = resolve_objective_ids_for_commit(
                     raw_event["objective_ids"], client_ref_map
@@ -452,7 +470,9 @@ def commit_schedule_diff(
             )
             if task is None:
                 raise RuntimeError("Task not found")
-            raw = op.data.model_dump(exclude_unset=True)
+            raw = _strip_none_keys(
+                op.data.model_dump(exclude_unset=True), _TASK_NON_NULLABLE
+            )
             if "objective_id" in raw and raw["objective_id"] is not None:
                 raw["objective_id"] = resolve_entity_ref(raw["objective_id"], client_ref_map)
             if "event_id" in raw and raw["event_id"] is not None:

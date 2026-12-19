@@ -26,6 +26,7 @@ export function useAgentWorkspaceState(options: UseAgentWorkspaceStateOptions = 
   const [batches, setBatches] = useState<StagedBatch[]>([]);
   const [sending, setSending] = useState(false);
   const [chatError, setChatError] = useState<string | null>(null);
+  const [failedText, setFailedText] = useState<string | null>(null);
   const [previewingId, setPreviewingId] = useState<string | null>(null);
   const [applyingId, setApplyingId] = useState<string | null>(null);
 
@@ -34,8 +35,9 @@ export function useAgentWorkspaceState(options: UseAgentWorkspaceStateOptions = 
     [batches],
   );
 
-  const buildHistory = useCallback((): ChatTurn[] => {
+  const buildHistory = useCallback((dropTrailing = 0): ChatTurn[] => {
     return messages
+      .slice(0, messages.length - dropTrailing)
       .filter((m) => m.id !== "welcome" && (m.role === "user" || m.role === "assistant"))
       .slice(-20)
       .map((m) => ({
@@ -45,20 +47,23 @@ export function useAgentWorkspaceState(options: UseAgentWorkspaceStateOptions = 
   }, [messages]);
 
   const sendMessage = useCallback(
-    async (text: string) => {
+    async (text: string, opts: { retry?: boolean } = {}) => {
       const trimmed = text.trim();
       if (!trimmed) return;
-      const userMsg: ChatMessage = {
-        id: newId(),
-        role: "user",
-        content: trimmed,
-        createdAt: new Date().toISOString(),
-      };
-      setMessages((prev) => [...prev, userMsg]);
+      if (!opts.retry) {
+        const userMsg: ChatMessage = {
+          id: newId(),
+          role: "user",
+          content: trimmed,
+          createdAt: new Date().toISOString(),
+        };
+        setMessages((prev) => [...prev, userMsg]);
+      }
       setSending(true);
       setChatError(null);
+      setFailedText(null);
       try {
-        const history = buildHistory();
+        const history = buildHistory(opts.retry ? 1 : 0);
         const response = await postAgentChat({ message: trimmed, history });
         let replyText = response.reply;
         if (response.llm_parse_errors.length > 0) {
@@ -93,12 +98,18 @@ export function useAgentWorkspaceState(options: UseAgentWorkspaceStateOptions = 
               ? err.message
               : "Co-Pilot request failed";
         setChatError(message);
+        setFailedText(trimmed);
       } finally {
         setSending(false);
       }
     },
     [buildHistory],
   );
+
+  const retryLast = useCallback(() => {
+    if (!failedText || sending) return;
+    void sendMessage(failedText, { retry: true });
+  }, [failedText, sending, sendMessage]);
 
   const previewBatch = useCallback(async (id: string) => {
     const batch = batches.find((b) => b.id === id);
@@ -172,9 +183,11 @@ export function useAgentWorkspaceState(options: UseAgentWorkspaceStateOptions = 
     stagedBatches,
     sending,
     chatError,
+    failedText,
     previewingId,
     applyingId,
     sendMessage,
+    retryLast,
     previewBatch,
     applyBatch,
     dismissBatch,

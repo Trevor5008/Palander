@@ -1,22 +1,31 @@
 import { PencilSquareIcon } from "@heroicons/react/24/outline";
 import { getDomainClassesById } from "../constants/domainColors";
-import type { DomainRead, EventRead } from "../types/api";
+import type { DomainRead, EventRead, TaskRead } from "../types/api";
 import { eventOccurrenceKey } from "../utils/recurrence";
 
 type AllDayRowProps = {
   events: EventRead[];
+  tasks?: TaskRead[];
   domains: DomainRead[];
   objectivesById: Map<number, string>;
   onEditEvent: (event: EventRead) => void;
+  onEditTask?: (task: TaskRead) => void;
 };
 
 export function AllDayRow({
   events,
+  tasks = [],
   domains,
   objectivesById,
   onEditEvent,
+  onEditTask,
 }: AllDayRowProps) {
-  if (events.length === 0) return null;
+  if (events.length === 0 && tasks.length === 0) return null;
+
+  function taskObjectiveLabel(task: TaskRead): string | null {
+    if (task.objective_id == null) return null;
+    return objectivesById.get(task.objective_id) ?? null;
+  }
 
   return (
     <div className="border-b border-border px-4 py-2">
@@ -55,6 +64,22 @@ export function AllDayRow({
                 <PencilSquareIcon className="size-3.5" />
               </button>
             </div>
+          );
+        })}
+        {tasks.map((task) => {
+          const colors = getDomainClassesById(task.domain_id, domains);
+          const obj = taskObjectiveLabel(task);
+          const key = `${task.id}-${task.occurrence_date ?? task.planned_for}`;
+          return (
+            <button
+              key={key}
+              type="button"
+              onClick={() => onEditTask?.(task)}
+              className={colors.chip}
+            >
+              {task.name}
+              {obj ? ` · ${obj}` : ""}
+            </button>
           );
         })}
       </div>

@@ -32,7 +32,7 @@ Each item in operations must be one of:
 - Task CREATE: {"entity": "task", "op": "CREATE", "client_ref": "task-1", "data": {"name": "...", "planned_for": "YYYY-MM-DD", "due_at": "YYYY-MM-DDTHH:MM:SS", "domain_id": <int>, "objective_id": <int or client_ref or null>, "estimated_duration_minutes": <int or null>, "energy_level": "low"|"medium"|"high"|null}} (planned_for and due_at are required and never null; use "<planned_for>T23:59:59" if no time is specified)
 - Task UPDATE/DELETE: {"entity": "task", "op": "UPDATE"|"DELETE", "id": <int>, "data": {...} (for UPDATE)}
 
-Use exact domain_id and existing entity ids from context (do not invent ids). Use unique client_ref strings to link CREATE rows within the same batch. Return an empty operations array when only asking clarifying questions or chatting.
+Use exact domain_id and existing entity ids from context (do not invent ids). For UPDATE, include only the fields being changed in data (omit unchanged fields rather than setting them to null). Use unique client_ref strings to link CREATE rows within the same batch. Return an empty operations array when only asking clarifying questions or chatting.
 """
 
 

@@ -10,7 +10,8 @@ import {
 } from "../constants/time";
 import { useCurrentTime } from "../hooks/useCurrentTime";
 import type { DomainRead, EventRead, TaskRead } from "../types/api";
-import { isSamePlannedDay, partitionEvents } from "../utils/apiMappers";
+import { partitionEvents } from "../utils/apiMappers";
+import { partitionTasksForDay } from "../utils/taskTiming";
 import { getEventsForDay } from "../utils/eventSegments";
 import { eventOccurrenceKey } from "../utils/recurrence";
 import { addDays, formatShortMonthDay, isSameDay } from "../utils/date";
@@ -68,10 +69,11 @@ export function WeekTimeline({
     container.scrollTop = 0;
   }, [weekStart, todayInWeek, now.getHours(), now.getMinutes()]);
 
-  // Check if there are any all-day events
-  const hasAllDayEvents = days.some((day) => {
+  const hasAllDayBand = days.some((day) => {
     const dayEvents = getEventsForDay(events, day);
-    return partitionEvents(dayEvents).allDay.length > 0;
+    const hasEvents = partitionEvents(dayEvents).allDay.length > 0;
+    const hasTasks = partitionTasksForDay(tasks, day).allDayTasks.length > 0;
+    return hasEvents || hasTasks;
   });
 
   // Render the week timeline
@@ -104,7 +106,7 @@ export function WeekTimeline({
       </div>
 
       {/* All-day events per column */}
-      {hasAllDayEvents && (
+      {hasAllDayBand && (
         <div className="flex border-b border-border">
           <div className="type-section flex w-16 shrink-0 items-start justify-end px-1 pt-2">
             all-day
@@ -114,12 +116,12 @@ export function WeekTimeline({
             {days.map((day) => {
               const dayEvents = getEventsForDay(events, day);
               const { allDay } = partitionEvents(dayEvents);
+              const { allDayTasks } = partitionTasksForDay(tasks, day);
               return (
                 <div
                   key={day.toISOString()}
                   className="min-h-8 space-y-0.5 border-l border-border p-1 first:border-l-0"
                 >
-                  {/* Render the all-day event chips */}
                   {allDay.map((event) => {
                     const colors = getDomainClassesById(event.domain_id, domains);
                     return (
@@ -130,6 +132,19 @@ export function WeekTimeline({
                         className={`block w-full text-left ${colors.chip}`}
                       >
                         {event.title}
+                      </button>
+                    );
+                  })}
+                  {allDayTasks.map((task) => {
+                    const colors = getDomainClassesById(task.domain_id, domains);
+                    return (
+                      <button
+                        key={`${task.id}-${task.occurrence_date ?? task.planned_for}`}
+                        type="button"
+                        onClick={() => onEditTask(task)}
+                        className={`block w-full text-left ${colors.chip}`}
+                      >
+                        {task.name}
                       </button>
                     );
                   })}
@@ -180,9 +195,7 @@ export function WeekTimeline({
                 const isToday = isSameDay(day, now);
                 const dayEvents = getEventsForDay(events, day);
                 const { timed } = partitionEvents(dayEvents);
-                const dayTasks = tasks.filter((t) =>
-                  isSamePlannedDay(t.planned_for, day),
-                );
+                const { timedTasks } = partitionTasksForDay(tasks, day);
 
                 // Render a day column for each day in the week
                 return (
@@ -220,7 +233,7 @@ export function WeekTimeline({
                     })}
 
                     {/* Render the tasks */}
-                    {dayTasks.map((task) => {
+                    {timedTasks.map((task) => {
                       // Calculate the top position of the task
                       const due = new Date(task.due_at);
                       const top = getTimeOffsetPx(

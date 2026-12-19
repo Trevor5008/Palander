@@ -1,8 +1,11 @@
-import { useMemo } from "react";
+import { useCallback, useMemo, useState } from "react";
 import { AllDayRow } from "../components/AllDayRow";
 import { DailyExecutionPane } from "../components/DailyExecutionPane";
 import { DateNavBar } from "../components/DateNavBar";
 import { DayTimeline } from "../components/DayTimeline";
+import { CoPilotWorkspacePane } from "../components/planning/CoPilotWorkspacePane";
+import { PaneTabs, type PaneTab } from "../components/ui/PaneTabs";
+import { useAgentWorkspaceState } from "../hooks/useAgentWorkspaceState";
 import { useDailyWorkspace } from "../hooks/useDailyWorkspace";
 import { useDomains } from "../hooks/useDomains";
 import { useEntriesRange } from "../hooks/useEntriesRange";
@@ -13,9 +16,13 @@ import { EventModal } from "../modals/EventModal";
 import { endOfDay, partitionEvents } from "../utils/apiMappers";
 import { addDays, formatDate, formatDateForInput } from "../utils/date";
 import { getEventsForDay } from "../utils/eventSegments";
+import { partitionTasksForDay } from "../utils/taskTiming";
+
+type DailyMobilePane = "schedule" | "tasks" | "copilot";
 
 export function DailyView() {
   const { selectedDate, setSelectedDate } = useSelectedDateParam();
+  const [mobilePane, setMobilePane] = useState<DailyMobilePane>("tasks");
   const noteDateIso = useMemo(() => formatDateForInput(selectedDate), [selectedDate]);
   const domains = useDomains();
   const { objectives } = useObjectives();
@@ -41,7 +48,11 @@ export function DailyView() {
   } = useEventTaskModal(selectedDate);
 
   const dayEvents = getEventsForDay(events, selectedDate);
-  const { allDay } = partitionEvents(dayEvents);
+  const { allDay: allDayEvents } = partitionEvents(dayEvents);
+  const { allDayTasks, timedTasks } = useMemo(
+    () => partitionTasksForDay(tasks, selectedDate),
+    [tasks, selectedDate],
+  );
 
   const domainsById = useMemo(
     () => new Map(domains.map((d) => [d.id, d.name])),
@@ -52,10 +63,38 @@ export function DailyView() {
     [objectives],
   );
 
-  function handleChanged() {
+  const handleChanged = useCallback(() => {
     void workspace.reload();
     void reloadEntries();
-  }
+  }, [workspace, reloadEntries]);
+
+  const agent = useAgentWorkspaceState({
+    onCommitSuccess: handleChanged,
+    onObjectivesRefresh: handleChanged,
+  });
+
+  const stagedCount = agent.stagedBatches.length;
+  const mobileTabs: PaneTab<DailyMobilePane>[] = [
+    { id: "schedule", label: "Schedule" },
+    { id: "tasks", label: "Tasks" },
+    {
+      id: "copilot",
+      label: "Co-Pilot",
+      badge: agent.sending ? (
+        <span className="size-1.5 animate-pulse rounded-full bg-today">
+          <span className="sr-only">(thinking)</span>
+        </span>
+      ) : stagedCount > 0 ? (
+        <span className="rounded-full bg-today/15 px-1.5 text-[11px] text-today">
+          {stagedCount}
+          <span className="sr-only"> staged</span>
+        </span>
+      ) : undefined,
+    },
+  ];
+
+  const paneVisibility = (pane: DailyMobilePane) =>
+    mobilePane === pane ? "flex lg:flex" : "hidden lg:flex";
 
   return (
     <section className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-lg border border-border bg-surface">
@@ -69,18 +108,30 @@ export function DailyView() {
         nextLabel="Next day"
       />
 
+      <PaneTabs
+        tabs={mobileTabs}
+        value={mobilePane}
+        onChange={setMobilePane}
+        ariaLabel="Daily workspace panes"
+        className="mx-2 mt-2 shrink-0 lg:hidden"
+      />
+
       <div className="grid min-h-0 flex-1 grid-cols-1 lg:grid-cols-[2fr_3fr]">
-        <div className="flex min-h-0 min-w-0 flex-col overflow-hidden">
+        <div
+          className={`${paneVisibility("schedule")} min-h-0 min-w-0 flex-col overflow-y-auto lg:overflow-hidden`}
+        >
           <AllDayRow
-            events={allDay}
+            events={allDayEvents}
+            tasks={allDayTasks}
             domains={domains}
             objectivesById={objectivesById}
             onEditEvent={openEditEvent}
+            onEditTask={openEditTask}
           />
           <DayTimeline
             selectedDate={selectedDate}
             events={events}
-            tasks={tasks}
+            tasks={timedTasks}
             domains={domains}
             objectivesById={objectivesById}
             onEditEvent={openEditEvent}
@@ -88,19 +139,28 @@ export function DailyView() {
           />
         </div>
 
-        <div className="flex min-h-0 flex-col overflow-hidden border-t border-border lg:border-t-0 lg:border-l">
-          <div className="shrink-0 border-b border-border px-4 py-2">
-            <h2 className="text-base text-text">Daily execution</h2>
+        <div
+          className={`${mobilePane === "schedule" ? "hidden" : "flex"} min-h-0 flex-col overflow-hidden lg:flex lg:border-l lg:border-border`}
+        >
+          <div
+            className={`${paneVisibility("tasks")} min-h-0 flex-1 flex-col overflow-hidden lg:border-b lg:border-border`}
+          >
+            <div className="shrink-0 border-b border-border px-4 py-2">
+              <h2 className="text-base text-text">Daily execution</h2>
+            </div>
+            <div className="min-h-0 flex-1">
+              <DailyExecutionPane
+                workspace={workspace.data}
+                loading={workspace.loading}
+                error={workspace.error}
+                domainsById={domainsById}
+                objectivesById={objectivesById}
+                onChanged={handleChanged}
+              />
+            </div>
           </div>
-          <div className="min-h-0 flex-1">
-          <DailyExecutionPane
-            workspace={workspace.data}
-            loading={workspace.loading}
-            error={workspace.error}
-            domainsById={domainsById}
-            objectivesById={objectivesById}
-            onChanged={handleChanged}
-          />
+          <div className={`${paneVisibility("copilot")} min-h-0 flex-1 flex-col overflow-hidden`}>
+            <CoPilotWorkspacePane {...agent} />
           </div>
         </div>
       </div>

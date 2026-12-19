@@ -74,8 +74,37 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
     const detail = await response.text();
     let message = detail || `Request failed: ${response.status}`;
     try {
-      const parsed = JSON.parse(detail) as { detail?: string };
-      if (parsed.detail) message = parsed.detail;
+      const parsed = JSON.parse(detail) as { detail?: unknown };
+      if (typeof parsed.detail === "string") {
+        message = parsed.detail;
+      } else if (Array.isArray(parsed.detail)) {
+        const items = parsed.detail
+          .map((item) => {
+            if (typeof item === "string") return item;
+            if (item && typeof item === "object") {
+              const rec = item as { loc?: unknown[]; msg?: string };
+              const loc = Array.isArray(rec.loc) ? rec.loc.join(".") : "";
+              if (rec.msg) return loc ? `${loc}: ${rec.msg}` : rec.msg;
+            }
+            return JSON.stringify(item);
+          })
+          .filter(Boolean);
+        if (items.length > 0) message = items.join("; ");
+      } else if (parsed.detail && typeof parsed.detail === "object") {
+        const rec = parsed.detail as { message?: string; errors?: unknown[] };
+        const errList = Array.isArray(rec.errors)
+          ? rec.errors.map((e) => (typeof e === "string" ? e : JSON.stringify(e)))
+          : [];
+        if (rec.message && errList.length > 0) {
+          message = `${rec.message}: ${errList.join("; ")}`;
+        } else if (rec.message) {
+          message = rec.message;
+        } else if (errList.length > 0) {
+          message = errList.join("; ");
+        } else {
+          message = JSON.stringify(parsed.detail);
+        }
+      }
     } catch {
       // keep raw body
     }
