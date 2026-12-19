@@ -1,0 +1,12 @@
+{
+  "id": "task_delete",
+  "model_response": {
+    "reply": "Removing the task.",
+    "operations": [{ "entity": "task", "op": "DELETE", "id": 9 }]
+  },
+  "expect": {
+    "parse_errors_empty": true,
+    "operation_count": 1,
+    "first_operation": { "entity": "task", "op": "DELETE" }
+  }
+}

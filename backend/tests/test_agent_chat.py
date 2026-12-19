@@ -188,3 +188,35 @@ def test_gemini_client_parses_valid_batch():
     assert reply == "Done."
     assert batch is not None
     assert not errors
+
+
+def test_chat_502_on_gemini_timeout(client, auth_headers):
+    with patch(
+        "app.services.agent_chat.propose_schedule_changes",
+        new=AsyncMock(side_effect=TimeoutError()),
+    ):
+        with patch("app.routers.agent.get_gemini_chat_client", return_value=object()):
+            with patch("app.config.settings.gemini_api_key", "test-key"):
+                response = client.post(
+                    "/agent/chat",
+                    json={"message": "hi", "history": []},
+                    headers=auth_headers,
+                )
+    assert response.status_code == 502
+    assert "TimeoutError" in response.json()["detail"]
+
+
+def test_chat_502_on_gemini_connection_error(client, auth_headers):
+    with patch(
+        "app.services.agent_chat.propose_schedule_changes",
+        new=AsyncMock(side_effect=ConnectionError("refused")),
+    ):
+        with patch("app.routers.agent.get_gemini_chat_client", return_value=object()):
+            with patch("app.config.settings.gemini_api_key", "test-key"):
+                response = client.post(
+                    "/agent/chat",
+                    json={"message": "hi", "history": []},
+                    headers=auth_headers,
+                )
+    assert response.status_code == 502
+    assert "ConnectionError" in response.json()["detail"]

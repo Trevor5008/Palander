@@ -4,8 +4,7 @@ import json
 import logging
 from typing import Protocol
 
-from pydantic import ValidationError
-
+from app.agent_chat.response import parse_agent_model_text
 from app.config import settings
 from app.schemas.agent_chat import ChatTurn
 from app.schemas.agent_context import AgentContextSnapshot
@@ -84,34 +83,7 @@ class GeminiAgentChatClient:
             logger.warning("gemini_agent_chat failed: %s", type(exc).__name__)
             raise
 
-        raw_text = response.text or ""
-        try:
-            data = json.loads(raw_text)
-        except json.JSONDecodeError:
-            return "", None, [f"Gemini returned non-JSON: {raw_text[:200]}"]
-
-        reply = str(data.get("reply", "")).strip()
-        operations = data.get("operations", [])
-        if not isinstance(operations, list):
-            return reply, None, ["operations must be an array"]
-
-        for op_item in operations:
-            if (
-                isinstance(op_item, dict)
-                and op_item.get("entity") == "task"
-                and op_item.get("op") == "CREATE"
-                and isinstance(op_item.get("data"), dict)
-            ):
-                task_data = op_item["data"]
-                if task_data.get("due_at") is None and isinstance(task_data.get("planned_for"), str):
-                    task_data["due_at"] = f"{task_data['planned_for']}T23:59:59"
-
-        try:
-            batch = ScheduleDiffBatch.model_validate({"operations": operations})
-        except ValidationError as exc:
-            return reply, None, [str(exc)]
-
-        return reply, batch, []
+        return parse_agent_model_text(response.text or "")
 
 
 def get_gemini_chat_client() -> GeminiAgentChatClient | None:

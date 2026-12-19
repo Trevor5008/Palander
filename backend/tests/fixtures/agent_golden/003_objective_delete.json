@@ -1,0 +1,12 @@
+{
+  "id": "objective_delete",
+  "model_response": {
+    "reply": "Removing that objective.",
+    "operations": [{ "entity": "objective", "op": "DELETE", "id": 3 }]
+  },
+  "expect": {
+    "parse_errors_empty": true,
+    "operation_count": 1,
+    "first_operation": { "entity": "objective", "op": "DELETE" }
+  }
+}

@@ -1,0 +1,18 @@
+{
+  "id": "task_create_missing_fields",
+  "model_response": {
+    "reply": "Here.",
+    "operations": [
+      {
+        "entity": "task",
+        "op": "CREATE",
+        "client_ref": "bad",
+        "data": { "name": "Incomplete", "domain_id": 1 }
+      }
+    ]
+  },
+  "expect": {
+    "parse_errors_nonempty": true,
+    "batch_null": true
+  }
+}

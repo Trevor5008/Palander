@@ -1,0 +1,18 @@
+{
+  "id": "objective_empty_title",
+  "model_response": {
+    "reply": "Adding.",
+    "operations": [
+      {
+        "entity": "objective",
+        "op": "CREATE",
+        "client_ref": "x",
+        "data": { "title": "   ", "domain_id": 1, "status": "active" }
+      }
+    ]
+  },
+  "expect": {
+    "parse_errors_nonempty": true,
+    "batch_null": true
+  }
+}

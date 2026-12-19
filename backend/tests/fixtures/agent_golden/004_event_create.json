@@ -1,0 +1,28 @@
+{
+  "id": "event_create",
+  "model_response": {
+    "reply": "Scheduling the block.",
+    "operations": [
+      {
+        "entity": "event",
+        "op": "CREATE",
+        "client_ref": "ev-1",
+        "data": {
+          "title": "Deep work",
+          "start_at": "2026-09-01T09:00:00",
+          "end_at": "2026-09-01T11:00:00",
+          "is_recurring": false,
+          "domain_id": 1,
+          "buffer_before_mins": 0,
+          "buffer_after_mins": 0,
+          "objective_ids": []
+        }
+      }
+    ]
+  },
+  "expect": {
+    "parse_errors_empty": true,
+    "operation_count": 1,
+    "first_operation": { "entity": "event", "op": "CREATE" }
+  }
+}

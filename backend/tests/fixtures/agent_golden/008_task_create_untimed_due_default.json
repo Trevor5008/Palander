@@ -1,0 +1,24 @@
+{
+  "id": "task_create_untimed_due_default",
+  "model_response": {
+    "reply": "All-day task added.",
+    "operations": [
+      {
+        "entity": "task",
+        "op": "CREATE",
+        "client_ref": "t-2",
+        "data": {
+          "name": "Review slides",
+          "planned_for": "2026-09-03",
+          "domain_id": 1
+        }
+      }
+    ]
+  },
+  "expect": {
+    "parse_errors_empty": true,
+    "operation_count": 1,
+    "first_operation": { "entity": "task", "op": "CREATE" },
+    "first_task_due_at": "2026-09-03T23:59:59"
+  }
+}

@@ -1,0 +1,44 @@
+{
+  "id": "multi_op_linked_refs",
+  "model_response": {
+    "reply": "Staged objective, event, and task together.",
+    "operations": [
+      {
+        "entity": "objective",
+        "op": "CREATE",
+        "client_ref": "obj1",
+        "data": { "title": "Syllabus goal", "domain_id": 1, "status": "active" }
+      },
+      {
+        "entity": "event",
+        "op": "CREATE",
+        "client_ref": "evt1",
+        "data": {
+          "title": "Lecture block",
+          "start_at": "2026-09-01T09:00:00",
+          "end_at": "2026-09-01T10:00:00",
+          "is_recurring": false,
+          "domain_id": 1,
+          "objective_ids": ["obj1"]
+        }
+      },
+      {
+        "entity": "task",
+        "op": "CREATE",
+        "client_ref": "tsk1",
+        "data": {
+          "name": "Reading",
+          "planned_for": "2026-09-01",
+          "due_at": "2026-09-01T12:00:00",
+          "domain_id": 1,
+          "objective_id": "obj1",
+          "event_id": "evt1"
+        }
+      }
+    ]
+  },
+  "expect": {
+    "parse_errors_empty": true,
+    "operation_count": 3
+  }
+}

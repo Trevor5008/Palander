@@ -1,0 +1,25 @@
+{
+  "id": "task_create_timed",
+  "model_response": {
+    "reply": "Adding the task.",
+    "operations": [
+      {
+        "entity": "task",
+        "op": "CREATE",
+        "client_ref": "t-1",
+        "data": {
+          "name": "Reading",
+          "planned_for": "2026-09-02",
+          "due_at": "2026-09-02T14:00:00",
+          "domain_id": 1
+        }
+      }
+    ]
+  },
+  "expect": {
+    "parse_errors_empty": true,
+    "operation_count": 1,
+    "first_operation": { "entity": "task", "op": "CREATE" },
+    "first_task_due_at": "2026-09-02T14:00:00"
+  }
+}

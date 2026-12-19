@@ -132,7 +132,7 @@ Step-by-step verification: [`docs/clean-checkout.md`](docs/clean-checkout.md).
 
 | Scope | Command | Notes |
 |-------|---------|--------|
-| Backend | `./scripts/test-backend.sh` | SQLite in-memory; **does not use Docker**. First run installs Python deps into `backend/.venv` automatically. Do not run bare `pytest` from the repo root — that picks up system Python and misses FastAPI. |
+| Backend | `./scripts/test-backend.sh` | SQLite in-memory; **does not use Docker**. First run installs Python deps into `backend/.venv` automatically. Do not run bare `pytest` from the repo root — that picks up system Python and misses FastAPI. Includes **Pal agent golden eval** (`backend/tests/fixtures/agent_golden/`, marker `agent_golden`) — no `GEMINI_API_KEY` required. |
 | Frontend | `cd frontend && npm test` | Vitest; `npm run test:watch` for watch mode |
 | Frontend build | `cd frontend && npm run build` | Typecheck + production bundle |
 
@@ -177,7 +177,7 @@ Authorization: Bearer <access_token>
 
 ## CI/CD
 
-**CI** (`.github/workflows/ci.yml`): backend `pytest`, frontend `npm test` and build, Docker smoke test.
+**CI** (`.github/workflows/ci.yml`): backend `pytest` (includes Pal [agent golden eval](docs/testing/agent-golden-eval.md)), frontend `npm test` and build, Docker smoke test.
 
 **Release** (tag `v*.*.*`): publishes `ghcr.io/trevor5008/palander-api` images.
 

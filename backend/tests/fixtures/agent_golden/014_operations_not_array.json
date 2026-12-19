@@ -1,0 +1,12 @@
+{
+  "id": "operations_not_array",
+  "model_response": {
+    "reply": "Oops.",
+    "operations": "not-an-array"
+  },
+  "expect": {
+    "parse_errors_nonempty": true,
+    "batch_null": true,
+    "error_contains": "operations must be an array"
+  }
+}

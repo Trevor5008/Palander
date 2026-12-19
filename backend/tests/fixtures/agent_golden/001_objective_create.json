@@ -1,0 +1,23 @@
+{
+  "id": "objective_create",
+  "model_response": {
+    "reply": "I'll add that objective.",
+    "operations": [
+      {
+        "entity": "objective",
+        "op": "CREATE",
+        "client_ref": "obj-1",
+        "data": {
+          "title": "Finish capstone",
+          "domain_id": 1,
+          "status": "active"
+        }
+      }
+    ]
+  },
+  "expect": {
+    "parse_errors_empty": true,
+    "operation_count": 1,
+    "first_operation": { "entity": "objective", "op": "CREATE" }
+  }
+}

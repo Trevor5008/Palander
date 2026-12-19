@@ -1,0 +1,26 @@
+{
+  "id": "long_reply_valid_batch",
+  "model_response": {
+    "reply": "Sure — I lined up a short gym block tomorrow morning and left the rest of your day unchanged so you can keep focus time. Let me know if you want it recurring.",
+    "operations": [
+      {
+        "entity": "event",
+        "op": "CREATE",
+        "client_ref": "gym",
+        "data": {
+          "title": "Gym",
+          "start_at": "2026-09-04T07:00:00",
+          "end_at": "2026-09-04T08:00:00",
+          "is_recurring": false,
+          "domain_id": 1,
+          "objective_ids": []
+        }
+      }
+    ]
+  },
+  "expect": {
+    "parse_errors_empty": true,
+    "operation_count": 1,
+    "reply_min_length": 40
+  }
+}

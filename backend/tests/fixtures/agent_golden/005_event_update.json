@@ -1,0 +1,19 @@
+{
+  "id": "event_update",
+  "model_response": {
+    "reply": "Shifting the event.",
+    "operations": [
+      {
+        "entity": "event",
+        "op": "UPDATE",
+        "id": 12,
+        "data": { "end_at": "2026-09-01T12:00:00" }
+      }
+    ]
+  },
+  "expect": {
+    "parse_errors_empty": true,
+    "operation_count": 1,
+    "first_operation": { "entity": "event", "op": "UPDATE" }
+  }
+}
