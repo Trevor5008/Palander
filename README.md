@@ -55,7 +55,7 @@ Engineering narrative (portfolio source): [`docs/portfolio-case-study.md`](docs/
 
 ## Design
 
-Routes: **Daily** `/`, **Planning** `/planning` (live objectives board + Co-Pilot/diff shell), **Weekly** `/weekly`, **Monthly** `/monthly` (optional shared `?date=YYYY-MM-DD`).
+Routes: **Daily** `/`, **Planning** `/planning` (live objectives board + Pal/diff shell), **Weekly** `/weekly`, **Monthly** `/monthly` (optional shared `?date=YYYY-MM-DD`).
 
 | Doc | Contents |
 |-----|----------|
@@ -67,7 +67,7 @@ Routes: **Daily** `/`, **Planning** `/planning` (live objectives board + Co-Pilo
 | [`demo/walkthrough.md`](docs/demo/walkthrough.md) | Seeded demo, screenshots, and capture notes |
 | [`portfolio-case-study.md`](docs/portfolio-case-study.md) | Evidence-linked engineering case study (portfolio source) |
 | [`planning/sprint-2-draft.md`](docs/planning/sprint-2-draft.md) | Sprint 2 Daily Workspace draft (not committed to GitHub issues) |
-| [`planning/interim-2026-12-agent-shell.md`](docs/planning/interim-2026-12-agent-shell.md) | Interim Planning Co-Pilot UI shell (Dec 2026) |
+| [`planning/interim-2026-12-agent-shell.md`](docs/planning/interim-2026-12-agent-shell.md) | Interim Planning Pal UI shell (Dec 2026) |
 
 Release history: [`CHANGELOG.md`](CHANGELOG.md).
 
@@ -152,7 +152,7 @@ uvicorn app.main:app --reload
 
 For parity with CI before opening a PR: `./scripts/test-backend.sh` from the repo root.
 
-**Planning co-pilot chat:** set `GEMINI_API_KEY` and `AGENT_CHAT_MODEL` in `backend/.env` (Google AI Studio) to enable `POST /agent/chat`. See [`backend/.env.example`](backend/.env.example).
+**Planning Pal chat:** set `GEMINI_API_KEY` and `AGENT_CHAT_MODEL` in `backend/.env` (Google AI Studio) to enable `POST /agent/chat`. See [`backend/.env.example`](backend/.env.example).
 
 ### Frontend
 

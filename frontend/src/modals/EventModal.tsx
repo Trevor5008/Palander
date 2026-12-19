@@ -20,6 +20,7 @@ import type {
   RecurrenceEditScope,
   TaskOverduePolicy,
   TaskRead,
+  TaskStatus,
 } from "../types/api";
 import {
   endOfMonth,
@@ -88,6 +89,7 @@ export function EventModal({
   const [taskObjectiveId, setTaskObjectiveId] = useState<number | null>(null);
   const [estimatedDurationMinutes, setEstimatedDurationMinutes] = useState("");
   const [overduePolicy, setOverduePolicy] = useState<TaskOverduePolicy>("keep_overdue");
+  const [taskStatus, setTaskStatus] = useState<TaskStatus>("active");
   const [editScope, setEditScope] = useState<RecurrenceEditScope>("occurrence");
   const [startDate, setStartDate] = useState(() => formatDateForInput(defaultDate));
   const [endDate, setEndDate] = useState(() => formatDateForInput(defaultDate));
@@ -210,6 +212,7 @@ export function EventModal({
       setTimezone(form.timezone);
       setEstimatedDurationMinutes(form.estimatedDurationMinutes);
       setOverduePolicy(form.overduePolicy);
+      setTaskStatus(form.status);
       setLinkedEventId(form.linkedEventId);
       setEditScope(editTask.occurrence_date ? "occurrence" : "series");
       return;
@@ -228,6 +231,7 @@ export function EventModal({
     setTaskObjectiveId(null);
     setEstimatedDurationMinutes("");
     setOverduePolicy("keep_overdue");
+    setTaskStatus("active");
     setIsRecurring(false);
     setEditScope("series");
     setStartTime(times.startTime);
@@ -332,6 +336,7 @@ export function EventModal({
           timezone,
           estimatedDurationMinutes,
           overduePolicy,
+          status: editTask ? taskStatus : "active",
         };
         const taskOptions =
           editTask?.occurrence_date && editScope !== "series"
@@ -629,6 +634,23 @@ export function EventModal({
 
             {entryType === "task" && (
               <>
+              {isEditMode && editTask && (
+                <div>
+                  <label htmlFor="taskStatus" className="mb-1 block text-text-muted">
+                    Status
+                  </label>
+                  <select
+                    id="taskStatus"
+                    value={taskStatus}
+                    onChange={(e) => setTaskStatus(e.target.value as TaskStatus)}
+                    className="w-full rounded-md border border-border px-3 py-2"
+                  >
+                    <option value="active">Active</option>
+                    <option value="completed">Completed</option>
+                    <option value="cancelled">Cancelled</option>
+                  </select>
+                </div>
+              )}
               <div>
                 <label htmlFor="duration" className="mb-1 block text-text-muted">
                   Estimated duration (minutes)

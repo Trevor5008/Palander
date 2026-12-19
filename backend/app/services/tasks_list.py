@@ -10,6 +10,25 @@ from app.schemas.task import TaskRead
 from app.schemas.task_serializers import task_to_read
 
 
+def task_completed_for_workspace_date(
+    *,
+    status: str,
+    planned_for: date,
+    completed_at: datetime | None,
+    note_date: date,
+) -> bool:
+    """Whether a completed task belongs in the workspace completed list for note_date."""
+    if status != "completed":
+        return False
+    if planned_for == note_date:
+        return True
+    if completed_at is not None:
+        naive = completed_at.replace(tzinfo=None) if completed_at.tzinfo else completed_at
+        if naive.date() == note_date:
+            return True
+    return False
+
+
 def _occurrence_map(db: Session, task_ids: list[int]) -> dict[tuple[int, date], TaskOccurrence]:
     if not task_ids:
         return {}
@@ -166,10 +185,13 @@ def tasks_for_daily_workspace(
 
     for task in non_recurring:
         read = task_to_read(task)
-        if task.status == "completed" and task.completed_at:
-            completed_at = task.completed_at.replace(tzinfo=None) if task.completed_at.tzinfo else task.completed_at
-            if completed_at.date() == note_date:
-                completed.append(read)
+        if task_completed_for_workspace_date(
+            status=task.status,
+            planned_for=task.planned_for,
+            completed_at=task.completed_at,
+            note_date=note_date,
+        ):
+            completed.append(read)
         elif task.status == "active":
             if task.planned_for == note_date:
                 today.append(read)
@@ -185,11 +207,14 @@ def tasks_for_daily_workspace(
             workspace_date=note_date,
         )
         for read in expanded:
-            if read.status == "completed" and read.completed_at:
-                completed_at = read.completed_at.replace(tzinfo=None) if read.completed_at.tzinfo else read.completed_at
-                if completed_at.date() == note_date:
-                    completed.append(read)
-                    continue
+            if task_completed_for_workspace_date(
+                status=read.status,
+                planned_for=read.planned_for,
+                completed_at=read.completed_at,
+                note_date=note_date,
+            ):
+                completed.append(read)
+                continue
             if read.status != "active":
                 continue
             effective_planned = read.planned_for

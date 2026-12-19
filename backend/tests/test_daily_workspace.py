@@ -71,3 +71,38 @@ def test_daily_workspace_completed_section(client, seed_user, seed_domain, auth_
     data = response.json()
     assert len(data["completed"]) == 1
     assert data["today"] == []
+
+
+def test_daily_workspace_completed_planned_for_date_when_completed_early(
+    client, seed_user, seed_domain, auth_headers
+):
+    """Completing a future-dated task early still lists it under completed on its planned day."""
+    from datetime import datetime, timezone
+
+    completed_at = datetime(2026, 8, 18, 12, 0, tzinfo=timezone.utc).isoformat()
+    created = client.post(
+        "/tasks",
+        json=task_payload(
+            seed_domain.id,
+            planned_for="2026-08-25",
+            due_at="2026-08-25T14:00:00",
+        ),
+        headers=auth_headers,
+    ).json()
+    client.patch(
+        f"/tasks/{created['id']}",
+        json={"status": "completed", "completed_at": completed_at},
+        headers=auth_headers,
+    )
+
+    response = client.get(
+        "/daily-workspace",
+        params={"date": "2026-08-25"},
+        headers=auth_headers,
+    )
+
+    assert response.status_code == 200
+    data = response.json()
+    assert len(data["completed"]) == 1
+    assert data["completed"][0]["name"] == "Review notes"
+    assert data["today"] == []

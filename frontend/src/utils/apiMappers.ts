@@ -7,6 +7,7 @@ import type {
   TaskCreate,
   TaskOverduePolicy,
   TaskRead,
+  TaskStatus,
   TaskUpdate,
 } from "../types/api";
 import { formatDateForInput, formatTimeForInput, parseDateInput } from "./date";
@@ -54,6 +55,7 @@ export type TaskFormState = {
   timezone: string;
   estimatedDurationMinutes: string;
   overduePolicy: TaskOverduePolicy;
+  status: TaskStatus;
 };
 
 function combineDateAndTime(date: string, time: string): string {
@@ -144,7 +146,7 @@ export function taskFormToCreate(form: TaskFormState, domainId: number): TaskCre
 }
 
 export function taskFormToUpdate(form: TaskFormState, domainId: number): TaskUpdate {
-  return taskFormToCreate(form, domainId);
+  return { ...taskFormToCreate(form, domainId), status: form.status };
 }
 
 export function isAllDayEvent(event: EventRead): boolean {
@@ -234,6 +236,7 @@ export function taskReadToForm(task: TaskRead, domains: DomainRead[]): TaskFormS
     estimatedDurationMinutes:
       task.estimated_duration_minutes != null ? String(task.estimated_duration_minutes) : "",
     overduePolicy: task.overdue_policy ?? "keep_overdue",
+    status: task.status,
   };
 }
 

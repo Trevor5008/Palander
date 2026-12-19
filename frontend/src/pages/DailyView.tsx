@@ -79,7 +79,7 @@ export function DailyView() {
     { id: "tasks", label: "Tasks" },
     {
       id: "copilot",
-      label: "Co-Pilot",
+      label: "Pal",
       badge: agent.sending ? (
         <span className="size-1.5 animate-pulse rounded-full bg-today">
           <span className="sr-only">(thinking)</span>

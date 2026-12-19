@@ -114,7 +114,7 @@ export function CoPilotPanel({ messages, sending, error, onRetry, onSend }: CoPi
       <form onSubmit={handleSubmit} className="shrink-0 border-t border-border p-3">
         <div className="flex items-end gap-2">
           <label htmlFor="copilot-input" className="sr-only">
-            Message Co-Pilot
+            Message Pal
           </label>
           <textarea
             id="copilot-input"
@@ -130,7 +130,7 @@ export function CoPilotPanel({ messages, sending, error, onRetry, onSend }: CoPi
           <button
             type="submit"
             disabled={sending || !draft.trim()}
-            aria-label={sending ? "Waiting for Co-Pilot" : "Send message"}
+            aria-label={sending ? "Waiting for Pal" : "Send message"}
             className="btn-chrome inline-flex h-9 shrink-0 items-center gap-1.5 rounded-md border border-today/60 px-3 text-sm text-today hover:bg-today/10 disabled:opacity-50"
           >
             {sending ? <Spinner /> : <PaperAirplaneIcon className="size-4" aria-hidden />}
@@ -148,7 +148,7 @@ export function CoPilotPanel({ messages, sending, error, onRetry, onSend }: CoPi
 function CoPilotHeader() {
   return (
     <div className="shrink-0 border-b border-border px-4 py-3">
-      <h2 className="font-display text-xl text-text">Co-Pilot</h2>
+      <h2 className="font-display text-xl text-text">Pal</h2>
       <p className="mt-0.5 text-sm text-text-muted">
         Chat to plan changes. Proposals appear in the diff manifest.
       </p>
@@ -173,7 +173,7 @@ function ChatBubble({ message }: { message: ChatMessage }) {
 
 function ThinkingBubble() {
   return (
-    <div className="flex justify-start" aria-label="Co-Pilot is thinking">
+    <div className="flex justify-start" aria-label="Pal is thinking">
       <div className="flex items-center gap-2 rounded-lg border border-border bg-bg px-3 py-2.5">
         <span className="flex items-center gap-1" aria-hidden>
           <span className="size-1.5 animate-copilot-dot rounded-full bg-today" />

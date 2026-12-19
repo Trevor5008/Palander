@@ -19,7 +19,7 @@ export function PlanningView() {
       <header className="shrink-0">
         <h1 className="text-2xl text-text sm:text-3xl">Planning</h1>
         <p className="mt-1 hidden text-sm text-text-muted sm:block">
-          Live objectives and Co-Pilot—stage changes in the diff manifest before applying.
+          Live objectives and Pal—stage changes in the diff manifest before applying.
         </p>
       </header>
 

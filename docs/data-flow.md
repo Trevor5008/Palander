@@ -160,7 +160,7 @@ Natural-language planning uses **`POST /agent/chat`**: deterministic context ass
 
 ```mermaid
 sequenceDiagram
-  participant UI as Planning_CoPilot
+  participant UI as Planning_Pal
   participant Chat as POST_agent_chat
   participant Ctx as agent_context
   participant Gemini as Gemini_API
@@ -179,15 +179,15 @@ sequenceDiagram
 
 Direct tooling (no LLM) can still call diff endpoints:
 
-Co-pilot and syllabus tooling can also send a **`ScheduleDiffBatch`** directly—no silent writes.
+Pal and syllabus tooling can also send a **`ScheduleDiffBatch`** directly—no silent writes.
 
-**Daily UI (`/`):** Same Co-Pilot workspace as Planning (chat + diff manifest) sits beside daily execution; untimed tasks (`due_at` at local `00:00` or `23:59`) render in the all-day row instead of the hourly grid (`WeekTimeline` / `DayTimeline`).
+**Daily UI (`/`):** Same Pal workspace as Planning (chat + diff manifest) sits beside daily execution; untimed tasks (`due_at` at local `00:00` or `23:59`) render in the all-day row instead of the hourly grid (`WeekTimeline` / `DayTimeline`).
 
-**Planning UI (`/planning`):** Co-Pilot calls **`POST /agent/chat`** (conversation + staged batch), **`POST /agent/preview-diff`** (re-validate), and **`POST /agent/commit-diff`** (apply). The diff manifest shows per-operation field summaries from the preview payload; the Live Objectives board reloads after a successful commit.
+**Planning UI (`/planning`):** Pal calls **`POST /agent/chat`** (conversation + staged batch), **`POST /agent/preview-diff`** (re-validate), and **`POST /agent/commit-diff`** (apply). The diff manifest shows per-operation field summaries from the preview payload; the Live Objectives board reloads after a successful commit.
 
 ```mermaid
 sequenceDiagram
-  participant UI as Planning_CoPilot
+  participant UI as Planning_Pal
   participant API as FastAPI
   participant Svc as schedule_diff_service
   participant DB as PostgreSQL

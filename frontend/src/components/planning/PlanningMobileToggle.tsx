@@ -15,7 +15,7 @@ export function PlanningMobileToggle({ value, onChange }: PlanningMobileTogglePr
       {(
         [
           ["board", "Objectives"],
-          ["copilot", "Co-Pilot"],
+          ["copilot", "Pal"],
         ] as const
       ).map(([id, label]) => (
         <button

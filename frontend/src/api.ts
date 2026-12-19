@@ -364,7 +364,7 @@ export async function fetchDomainActivity(): Promise<DomainActivityListRead> {
 
 function agentEndpointErrorMessage(status: number, message: string): string {
   if (status === 503) {
-    return `${message} — Co-Pilot chat needs GEMINI_API_KEY on the API (see backend/.env.example).`;
+    return `${message} — Pal chat needs GEMINI_API_KEY on the API (see backend/.env.example).`;
   }
   if (status === 502) {
     return `${message} — Gemini request failed; check API logs and your API key.`;

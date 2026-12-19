@@ -123,9 +123,9 @@ function TaskRow({
             type="button"
             disabled={busy}
             onClick={() => patch({ status: "active" })}
-            className="rounded border border-border px-2 py-1 text-xs hover:bg-surface disabled:opacity-50"
+            className="btn-chrome rounded border border-today/60 px-2 py-1 text-sm text-today hover:bg-today/10 disabled:opacity-50"
           >
-            Undo
+            Mark incomplete
           </button>
         </div>
       )}
@@ -175,11 +175,11 @@ function CollapsibleCompletedSection({
         className="type-section mb-2 flex w-full items-center justify-between text-left hover:text-text"
         aria-expanded={open}
       >
-        <span>Completed today ({count})</span>
+        <span>Completed ({count})</span>
         <span className="normal-case tracking-normal">{open ? "Hide" : "Show"}</span>
       </button>
       {count === 0 ? (
-        <p className="text-sm text-text-muted">Nothing completed on this day</p>
+        <p className="text-sm text-text-muted">No completed tasks for this day</p>
       ) : open ? (
         <ul className="max-h-48 space-y-2 overflow-y-auto">{children}</ul>
       ) : null}
