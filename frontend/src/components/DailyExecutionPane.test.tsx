@@ -10,6 +10,21 @@ vi.mock("../api", () => ({
   updateTask: (...args: unknown[]) => updateTaskMock(...args),
 }));
 
+vi.mock("../hooks/useDomainActivity", () => ({
+  useDomainActivity: () => ({ byDomainId: new Map() }),
+}));
+
+vi.mock("../hooks/useEnergyCheckIn", () => ({
+  useEnergyCheckIn: () => ({
+    currentTier: "medium" as const,
+    loading: false,
+    submitting: false,
+    error: null,
+    selectTier: vi.fn(),
+    refresh: vi.fn(),
+  }),
+}));
+
 function baseTask(overrides: Partial<TaskRead> & Pick<TaskRead, "id" | "name">): TaskRead {
   return {
     planned_for: "2026-10-28",
@@ -62,7 +77,10 @@ const workspaceFixture: DailyWorkspaceRead = {
   objective_activity: [],
 };
 
-function renderPane(onChanged = vi.fn()) {
+function renderPane(
+  onChanged = vi.fn(),
+  radarTasks: TaskRead[] = [],
+) {
   const domainsById = new Map([[1, "career"]]);
   const objectivesById = new Map([[1, "DSA fluency"]]);
   render(
@@ -70,6 +88,7 @@ function renderPane(onChanged = vi.fn()) {
       workspace={workspaceFixture}
       loading={false}
       error={null}
+      radarTasks={radarTasks}
       domainsById={domainsById}
       objectivesById={objectivesById}
       onChanged={onChanged}
@@ -86,6 +105,17 @@ describe("DailyExecutionPane", () => {
 
   afterEach(() => {
     cleanup();
+  });
+
+  it("renders 72-hour radar section", () => {
+    const dueSoon = baseTask({
+      id: 7,
+      name: "Due soon",
+      due_at: new Date(Date.now() + 2 * 60 * 60 * 1000).toISOString(),
+    });
+    renderPane(vi.fn(), [dueSoon]);
+    expect(screen.getByRole("heading", { name: /72-hour radar/i })).toBeInTheDocument();
+    expect(screen.getByText("Due soon")).toBeInTheDocument();
   });
 
   it("renders Today, Overdue, and Completed today sections from workspace data", () => {
