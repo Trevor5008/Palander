@@ -55,7 +55,7 @@ Engineering narrative (portfolio source): [`docs/portfolio-case-study.md`](docs/
 
 ## Design
 
-Routes: **Daily** `/`, **Planning** `/planning` (live objectives board + Pal/diff shell), **Weekly** `/weekly`, **Monthly** `/monthly` (optional shared `?date=YYYY-MM-DD`).
+Routes: **Daily** `/`, **Planning** `/planning` (live objectives board + Pal/diff shell), **Weekly** `/weekly`, **Monthly** `/monthly` (optional shared `?date=YYYY-MM-DD`). The frontend is a **minimal PWA** (manifest + service worker for home-screen install); API traffic stays online-only.
 
 | Doc | Contents |
 |-----|----------|

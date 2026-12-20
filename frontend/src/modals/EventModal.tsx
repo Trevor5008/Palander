@@ -19,6 +19,7 @@ import type {
   ObjectiveRead,
   RecurrenceEditScope,
   TaskOverduePolicy,
+  EnergyTier,
   TaskRead,
   TaskStatus,
 } from "../types/api";
@@ -90,6 +91,7 @@ export function EventModal({
   const [estimatedDurationMinutes, setEstimatedDurationMinutes] = useState("");
   const [overduePolicy, setOverduePolicy] = useState<TaskOverduePolicy>("keep_overdue");
   const [taskStatus, setTaskStatus] = useState<TaskStatus>("active");
+  const [taskEnergyLevel, setTaskEnergyLevel] = useState<"" | EnergyTier>("");
   const [editScope, setEditScope] = useState<RecurrenceEditScope>("occurrence");
   const [startDate, setStartDate] = useState(() => formatDateForInput(defaultDate));
   const [endDate, setEndDate] = useState(() => formatDateForInput(defaultDate));
@@ -213,6 +215,7 @@ export function EventModal({
       setEstimatedDurationMinutes(form.estimatedDurationMinutes);
       setOverduePolicy(form.overduePolicy);
       setTaskStatus(form.status);
+      setTaskEnergyLevel(form.energyLevel);
       setLinkedEventId(form.linkedEventId);
       setEditScope(editTask.occurrence_date ? "occurrence" : "series");
       return;
@@ -232,6 +235,7 @@ export function EventModal({
     setEstimatedDurationMinutes("");
     setOverduePolicy("keep_overdue");
     setTaskStatus("active");
+    setTaskEnergyLevel("");
     setIsRecurring(false);
     setEditScope("series");
     setStartTime(times.startTime);
@@ -337,6 +341,7 @@ export function EventModal({
           estimatedDurationMinutes,
           overduePolicy,
           status: editTask ? taskStatus : "active",
+          energyLevel: taskEnergyLevel,
         };
         const taskOptions =
           editTask?.occurrence_date && editScope !== "series"
@@ -651,6 +656,24 @@ export function EventModal({
                   </select>
                 </div>
               )}
+              <div>
+                <label htmlFor="taskEnergy" className="mb-1 block text-text-muted">
+                  Energy (optional)
+                </label>
+                <select
+                  id="taskEnergy"
+                  value={taskEnergyLevel}
+                  onChange={(e) =>
+                    setTaskEnergyLevel(e.target.value as "" | EnergyTier)
+                  }
+                  className="w-full rounded-md border border-border px-3 py-2"
+                >
+                  <option value="">Any / not set</option>
+                  <option value="low">Low</option>
+                  <option value="medium">Medium</option>
+                  <option value="high">High</option>
+                </select>
+              </div>
               <div>
                 <label htmlFor="duration" className="mb-1 block text-text-muted">
                   Estimated duration (minutes)

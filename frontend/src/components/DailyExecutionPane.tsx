@@ -4,7 +4,9 @@ import { DomainNeglectBadge } from "./DomainNeglectBadge";
 import { getDomainClasses } from "../constants/domainColors";
 import { formatDomainLabel } from "../constants/domains";
 import { useDomainActivity } from "../hooks/useDomainActivity";
-import type { DailyWorkspaceRead, TaskRead } from "../types/api";
+import { useEnergyCheckIn } from "../hooks/useEnergyCheckIn";
+import type { DailyWorkspaceRead, EnergyTier, TaskRead } from "../types/api";
+import { energyLevelLabel, energyMatchState } from "../utils/taskEnergy";
 
 const OVERDUE_PAGE_SIZE = 10;
 
@@ -12,10 +14,26 @@ type DailyExecutionPaneProps = {
   workspace: DailyWorkspaceRead | null;
   loading: boolean;
   error: string | null;
+  radarTasks?: TaskRead[];
+  radarLoading?: boolean;
   domainsById: Map<number, string>;
   objectivesById: Map<number, string>;
   onChanged: () => void;
 };
+
+function formatDueUrgency(dueAt: string, now = new Date()): string {
+  const due = new Date(dueAt);
+  const diffMs = due.getTime() - now.getTime();
+  if (diffMs < 0) {
+    const hrs = Math.ceil(Math.abs(diffMs) / (60 * 60 * 1000));
+    return hrs < 24 ? `${hrs}h overdue` : `${Math.ceil(hrs / 24)}d overdue`;
+  }
+  if (diffMs < 60 * 60 * 1000) return "Due within 1h";
+  const hrs = Math.ceil(diffMs / (60 * 60 * 1000));
+  if (hrs < 24) return `Due in ${hrs}h`;
+  const days = Math.ceil(hrs / 24);
+  return `Due in ${days}d`;
+}
 
 function taskMutationOptions(task: TaskRead): TaskMutationOptions | undefined {
   if (task.occurrence_date) {
@@ -30,12 +48,16 @@ function TaskRow({
   objectivesById,
   onChanged,
   actions,
+  energyTier,
+  showDueUrgency = false,
 }: {
   task: TaskRead;
   domainsById: Map<number, string>;
   objectivesById: Map<number, string>;
   onChanged: () => void;
   actions: "active" | "completed";
+  energyTier: EnergyTier | null;
+  showDueUrgency?: boolean;
 }) {
   const [busy, setBusy] = useState(false);
   const [moveDate, setMoveDate] = useState(task.planned_for);
@@ -58,10 +80,25 @@ function TaskRow({
   }
 
   const completedStyle = actions === "completed" ? "opacity-45 line-through" : "";
+  const match = energyMatchState(task, energyTier);
+  const energyRowClass =
+    actions === "active" && match === "match"
+      ? "ring-1 ring-today/50"
+      : actions === "active" && match === "mismatch"
+        ? "opacity-70"
+        : "";
 
   return (
-    <li className={`shadow-tile rounded-md border border-border bg-surface px-3 py-2 text-sm ${completedStyle}`}>
+    <li
+      className={`shadow-tile rounded-md border border-border bg-surface px-3 py-2 text-sm ${completedStyle} ${energyRowClass}`}
+    >
+      {match === "match" && (
+        <span className="sr-only">Energy fit</span>
+      )}
       <div className="font-sans font-medium text-text">{task.name}</div>
+      {showDueUrgency && actions === "active" && (
+        <p className="mt-0.5 text-xs text-text-muted">{formatDueUrgency(task.due_at)}</p>
+      )}
       <div className="mt-1 flex flex-wrap gap-1">
         <span className={`inline-block px-1.5 py-0.5 ${domainChipClass}`}>
           {domainLabel}
@@ -77,6 +114,11 @@ function TaskRow({
         {task.estimated_duration_minutes != null && task.estimated_duration_minutes > 0 && (
           <span className="font-sans rounded-sm border border-border bg-bg px-1.5 py-0.5 text-[11px] text-text-muted">
             {task.estimated_duration_minutes}m est.
+          </span>
+        )}
+        {task.energy_level != null && (
+          <span className="font-sans rounded-sm border border-border bg-bg px-1.5 py-0.5 text-[11px] text-text-muted">
+            {energyLevelLabel(task.energy_level)} energy
           </span>
         )}
       </div>
@@ -191,11 +233,14 @@ export function DailyExecutionPane({
   workspace,
   loading,
   error,
+  radarTasks = [],
+  radarLoading = false,
   domainsById,
   objectivesById,
   onChanged,
 }: DailyExecutionPaneProps) {
   const { byDomainId } = useDomainActivity();
+  const { currentTier: energyTier } = useEnergyCheckIn();
   const [completedOpen, setCompletedOpen] = useState(false);
   const [overdueVisibleCount, setOverdueVisibleCount] = useState(OVERDUE_PAGE_SIZE);
 
@@ -280,6 +325,33 @@ export function DailyExecutionPane({
         </div>
       </div>
 
+      <section className="shrink-0">
+        <h3 className="type-section mb-2">
+          72-hour radar
+          {radarTasks.length > 0 ? ` (${radarTasks.length})` : ""}
+        </h3>
+        {radarLoading && radarTasks.length === 0 ? (
+          <p className="text-sm text-text-muted">Loading deadlines…</p>
+        ) : radarTasks.length === 0 ? (
+          <p className="text-sm text-text-muted">No active deadlines in the next 72 hours</p>
+        ) : (
+          <ul className="space-y-2">
+            {radarTasks.map((task) => (
+              <TaskRow
+                key={`radar-${task.id}-${task.occurrence_date ?? task.planned_for}`}
+                task={task}
+                domainsById={domainsById}
+                objectivesById={objectivesById}
+                onChanged={onChanged}
+                actions="active"
+                energyTier={energyTier}
+                showDueUrgency
+              />
+            ))}
+          </ul>
+        )}
+      </section>
+
       <Section title="Today" empty="Nothing planned for this day" count={workspace.today.length}>
         {workspace.today.map((task) => (
           <TaskRow
@@ -289,6 +361,7 @@ export function DailyExecutionPane({
             objectivesById={objectivesById}
             onChanged={onChanged}
             actions="active"
+            energyTier={energyTier}
           />
         ))}
       </Section>
@@ -311,6 +384,7 @@ export function DailyExecutionPane({
                   objectivesById={objectivesById}
                   onChanged={onChanged}
                   actions="active"
+                  energyTier={energyTier}
                 />
               ))}
             </ul>
@@ -345,6 +419,7 @@ export function DailyExecutionPane({
             objectivesById={objectivesById}
             onChanged={onChanged}
             actions="completed"
+            energyTier={energyTier}
           />
         ))}
       </CollapsibleCompletedSection>

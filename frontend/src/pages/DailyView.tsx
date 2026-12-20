@@ -7,6 +7,7 @@ import { CoPilotWorkspacePane } from "../components/planning/CoPilotWorkspacePan
 import { PaneTabs, type PaneTab } from "../components/ui/PaneTabs";
 import { useAgentWorkspaceState } from "../hooks/useAgentWorkspaceState";
 import { useDailyWorkspace } from "../hooks/useDailyWorkspace";
+import { useRadar72hTasks } from "../hooks/useRadar72hTasks";
 import { useDomains } from "../hooks/useDomains";
 import { useEntriesRange } from "../hooks/useEntriesRange";
 import { useEventTaskModal } from "../hooks/useEventTaskModal";
@@ -27,6 +28,7 @@ export function DailyView() {
   const domains = useDomains();
   const { objectives } = useObjectives();
   const workspace = useDailyWorkspace(noteDateIso);
+  const radar = useRadar72hTasks();
 
   const rangeStart = useMemo(() => {
     const d = new Date(selectedDate);
@@ -66,7 +68,8 @@ export function DailyView() {
   const handleChanged = useCallback(() => {
     void workspace.reload();
     void reloadEntries();
-  }, [workspace, reloadEntries]);
+    void radar.reload();
+  }, [workspace, reloadEntries, radar]);
 
   const agent = useAgentWorkspaceState({
     onCommitSuccess: handleChanged,
@@ -153,6 +156,8 @@ export function DailyView() {
                 workspace={workspace.data}
                 loading={workspace.loading}
                 error={workspace.error}
+                radarTasks={radar.tasks}
+                radarLoading={radar.loading}
                 domainsById={domainsById}
                 objectivesById={objectivesById}
                 onChanged={handleChanged}

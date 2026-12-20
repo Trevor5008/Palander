@@ -56,6 +56,8 @@ export type TaskFormState = {
   estimatedDurationMinutes: string;
   overduePolicy: TaskOverduePolicy;
   status: TaskStatus;
+  /** Empty string = no energy tag on the task. */
+  energyLevel: "" | "low" | "medium" | "high";
 };
 
 function combineDateAndTime(date: string, time: string): string {
@@ -130,7 +132,7 @@ export function taskFormToCreate(form: TaskFormState, domainId: number): TaskCre
     domain_id: domainId,
     event_id: form.linkedEventId ? Number(form.linkedEventId) : null,
     objective_id: form.objectiveId,
-    energy_level: null,
+    energy_level: form.energyLevel === "" ? null : form.energyLevel,
   };
   if (form.isRecurring) {
     base.rrule = buildRrule(
@@ -237,6 +239,7 @@ export function taskReadToForm(task: TaskRead, domains: DomainRead[]): TaskFormS
       task.estimated_duration_minutes != null ? String(task.estimated_duration_minutes) : "",
     overduePolicy: task.overdue_policy ?? "keep_overdue",
     status: task.status,
+    energyLevel: task.energy_level ?? "",
   };
 }
 

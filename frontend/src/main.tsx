@@ -10,6 +10,12 @@ if (!document.documentElement.dataset.theme) {
   document.documentElement.dataset.theme = "dark";
 }
 
+if (import.meta.env.PROD && "serviceWorker" in navigator) {
+  void navigator.serviceWorker.register("/sw.js").catch(() => {
+    /* install optional */
+  });
+}
+
 createRoot(document.getElementById("root")!).render(
   <StrictMode>
     <BrowserRouter>
