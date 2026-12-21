@@ -191,8 +191,8 @@ export type PlanningProgressRead = {
   domain_weekly_completions: DomainWeeklyCompletions[];
 };
 
-export type TokenResponse = {
-  access_token: string;
+export type LoginResponse = {
+  authenticated: boolean;
   token_type: string;
 };
 

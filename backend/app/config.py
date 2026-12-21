@@ -16,6 +16,9 @@ class Settings(BaseSettings):
     cors_origins: str = "http://localhost:5173"
     jwt_secret: str = "dev-compose-secret-change-me-32chars-min"
     jwt_expire_minutes: int = 60 * 24 * 7
+    auth_cookie_name: str = "palander_session"
+    auth_cookie_secure: bool = False
+    auth_cookie_samesite: str = "lax"
     schedule_parser_base_url: str | None = None
     schedule_parser_api_key: str | None = None
     schedule_parser_model: str | None = None

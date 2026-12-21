@@ -1,4 +1,3 @@
-import { clearToken, getToken } from "./auth/token";
 import type {
   DomainRead,
   EventCreate,
@@ -17,7 +16,7 @@ import type {
   TaskCreate,
   TaskRead,
   TaskUpdate,
-  TokenResponse,
+  LoginResponse,
   UserRead,
   ScheduleImportRequest,
   ScheduleImportResult,
@@ -52,23 +51,16 @@ function scheduleEndpointErrorMessage(status: number, message: string): string {
 }
 
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
-  const token = getToken();
   const headers: Record<string, string> = {
     "Content-Type": "application/json",
     ...(init?.headers as Record<string, string> | undefined),
   };
-  if (token) {
-    headers.Authorization = `Bearer ${token}`;
-  }
 
   const response = await fetch(`${API_URL}${path}`, {
+    credentials: "include",
     ...init,
     headers,
   });
-
-  if (response.status === 401 && token) {
-    clearToken();
-  }
 
   if (!response.ok) {
     const detail = await response.text();
@@ -123,11 +115,15 @@ export async function fetchHealth(): Promise<{ status: string; version?: string 
   return request("/health");
 }
 
-export async function login(username: string, password: string): Promise<TokenResponse> {
+export async function login(username: string, password: string): Promise<LoginResponse> {
   return request("/auth/login", {
     method: "POST",
     body: JSON.stringify({ username, password }),
   });
+}
+
+export async function logout(): Promise<void> {
+  await request("/auth/logout", { method: "POST" });
 }
 
 export async function fetchCurrentUser(): Promise<UserRead> {
@@ -305,21 +301,11 @@ export async function parseSchedulePdf(
     form.append("term_end", fields.term_end);
   }
 
-  const token = getToken();
-  const headers: Record<string, string> = {};
-  if (token) {
-    headers.Authorization = `Bearer ${token}`;
-  }
-
   const response = await fetch(`${API_URL}/schedule/parse-pdf`, {
     method: "POST",
-    headers,
+    credentials: "include",
     body: form,
   });
-
-  if (response.status === 401 && token) {
-    clearToken();
-  }
 
   if (!response.ok) {
     const detail = await response.text();

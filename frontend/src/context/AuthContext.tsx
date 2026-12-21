@@ -7,37 +7,28 @@ import {
   useState,
   type ReactNode,
 } from "react";
-import { fetchCurrentUser, login as apiLogin } from "../api";
-import { clearToken, getToken, setToken } from "../auth/token";
+import { fetchCurrentUser, login as apiLogin, logout as apiLogout } from "../api";
 import type { UserRead } from "../types/api";
 
 type AuthContextValue = {
   user: UserRead | null;
   isLoading: boolean;
   login: (username: string, password: string) => Promise<void>;
-  logout: () => void;
+  logout: () => Promise<void>;
 };
 
 const AuthContext = createContext<AuthContextValue | null>(null);
 
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<UserRead | null>(null);
-  const [isLoading, setIsLoading] = useState(() => getToken() !== null);
+  const [isLoading, setIsLoading] = useState(true);
 
   const loadUser = useCallback(async () => {
-    const token = getToken();
-    if (!token) {
-      setUser(null);
-      setIsLoading(false);
-      return;
-    }
-
     setIsLoading(true);
     try {
       const currentUser = await fetchCurrentUser();
       setUser(currentUser);
     } catch {
-      clearToken();
       setUser(null);
     } finally {
       setIsLoading(false);
@@ -49,15 +40,17 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, [loadUser]);
 
   const login = useCallback(async (username: string, password: string) => {
-    const { access_token } = await apiLogin(username, password);
-    setToken(access_token);
+    await apiLogin(username, password);
     const currentUser = await fetchCurrentUser();
     setUser(currentUser);
   }, []);
 
-  const logout = useCallback(() => {
-    clearToken();
-    setUser(null);
+  const logout = useCallback(async () => {
+    try {
+      await apiLogout();
+    } finally {
+      setUser(null);
+    }
   }, []);
 
   const value = useMemo(

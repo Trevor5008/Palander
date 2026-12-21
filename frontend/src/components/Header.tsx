@@ -79,8 +79,8 @@ export function Header({ widthClass = LAYOUT_WIDTH_DEFAULT }: HeaderProps) {
         ? "Theme: light (click for system)"
         : "Theme: system (click for dark)";
 
-  function handleLogout() {
-    logout();
+  async function handleLogout() {
+    await logout();
     navigate("/login");
   }
 

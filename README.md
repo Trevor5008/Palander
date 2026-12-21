@@ -128,6 +128,17 @@ API: http://localhost:8000 (migrations run on startup). Then start the [frontend
 
 Step-by-step verification: [`docs/clean-checkout.md`](docs/clean-checkout.md).
 
+### Dogfood deploy (24/7)
+
+Full stack (pgvector DB, API, nginx frontend, daily backups) uses the Compose **`dogfood`** profile so CI and local API-only workflows stay on default `docker compose up`:
+
+```bash
+cp docker-compose.env.example docker-compose.env   # set JWT_SECRET, passwords, etc.
+docker compose --env-file docker-compose.env --profile dogfood up -d --build
+```
+
+UI: http://localhost:8080. Details, backups, and TLS notes: [`docs/deploy/docker-dogfood.md`](docs/deploy/docker-dogfood.md).
+
 ### Tests and lint checks
 
 | Scope | Command | Notes |
@@ -169,11 +180,7 @@ Dev server: http://localhost:5173 → API at `VITE_API_URL` (default http://loca
 
 **Local development credentials only** — seeded user `dev` / `dev`. Do **not** use these in deployed environments; set a strong `JWT_SECRET` and proper user accounts in production.
 
-After login, the client stores a JWT and sends:
-
-```http
-Authorization: Bearer <access_token>
-```
+After login in the browser, the API sets an **HttpOnly session cookie**; dev (`localhost:5173` → API) and dogfood (same-origin via nginx) send `credentials: include` on fetch. Scripts and tests may still use `Authorization: Bearer <jwt>`.
 
 ## CI/CD
 
