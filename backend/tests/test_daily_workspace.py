@@ -106,3 +106,44 @@ def test_daily_workspace_completed_planned_for_date_when_completed_early(
     assert len(data["completed"]) == 1
     assert data["completed"][0]["name"] == "Review notes"
     assert data["today"] == []
+
+
+def test_daily_workspace_objective_activity_planned_includes_completed(
+    client, seed_user, seed_domain, auth_headers
+):
+    from datetime import datetime, timezone
+
+    objective = client.post(
+        "/objectives",
+        json={
+            "title": "Study goal",
+            "domain_id": seed_domain.id,
+            "status": "active",
+        },
+        headers=auth_headers,
+    ).json()
+
+    created = client.post(
+        "/tasks",
+        json=task_payload(seed_domain.id, objective_id=objective["id"]),
+        headers=auth_headers,
+    ).json()
+    completed_at = datetime(2026, 8, 18, 16, 0, tzinfo=timezone.utc).isoformat()
+    client.patch(
+        f"/tasks/{created['id']}",
+        json={"status": "completed", "completed_at": completed_at},
+        headers=auth_headers,
+    )
+
+    response = client.get(
+        "/daily-workspace",
+        params={"date": "2026-08-18"},
+        headers=auth_headers,
+    )
+
+    assert response.status_code == 200
+    data = response.json()
+    assert len(data["objective_activity"]) == 1
+    row = data["objective_activity"][0]
+    assert row["planned_task_count"] == 1
+    assert row["completed_task_count"] == 1

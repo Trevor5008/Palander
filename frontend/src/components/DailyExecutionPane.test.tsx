@@ -99,6 +99,7 @@ function renderPane(
 
 describe("DailyExecutionPane", () => {
   beforeEach(() => {
+    sessionStorage.clear();
     updateTaskMock.mockReset();
     updateTaskMock.mockResolvedValue({});
   });
@@ -107,7 +108,7 @@ describe("DailyExecutionPane", () => {
     cleanup();
   });
 
-  it("renders 72-hour radar section", () => {
+  it("renders 72-hour radar section when expanded", () => {
     const dueSoon = baseTask({
       id: 7,
       name: "Due soon",
@@ -116,6 +117,36 @@ describe("DailyExecutionPane", () => {
     renderPane(vi.fn(), [dueSoon]);
     expect(screen.getByRole("heading", { name: /72-hour radar/i })).toBeInTheDocument();
     expect(screen.getByText("Due soon")).toBeInTheDocument();
+  });
+
+  it("hides domain coverage until expanded", async () => {
+    const user = userEvent.setup();
+    const domainsById = new Map([[1, "career"]]);
+    const ws: DailyWorkspaceRead = {
+      ...workspaceFixture,
+      domain_coverage: [
+        {
+          domain_id: 1,
+          domain_name: "career",
+          scheduled_event_minutes: 0,
+          planned_task_count: 1,
+          planned_task_minutes: 30,
+        },
+      ],
+    };
+    render(
+      <DailyExecutionPane
+        workspace={ws}
+        loading={false}
+        error={null}
+        domainsById={domainsById}
+        objectivesById={new Map()}
+        onChanged={vi.fn()}
+      />,
+    );
+    expect(screen.queryByText(/1 tasks/)).not.toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: /domain coverage/i }));
+    expect(screen.getByText(/1 tasks/)).toBeInTheDocument();
   });
 
   it("renders Today, Overdue, and Completed today sections from workspace data", () => {

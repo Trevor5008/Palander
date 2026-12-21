@@ -12,6 +12,24 @@ export function isUntimedDueAt(dueAt: string): boolean {
   return false;
 }
 
+export function isAllDayBandEligible(task: TaskRead): boolean {
+  if (task.status === "completed" || task.status === "cancelled") return false;
+  if (task.event_id != null) return false;
+  return true;
+}
+
+/** Untimed tasks hidden from the default ALL DAY band (completed, cancelled, event-linked). */
+export function allDayBandExcludedTasks(tasks: TaskRead[], day: Date): TaskRead[] {
+  const excluded: TaskRead[] = [];
+  for (const task of tasks) {
+    if (!isSamePlannedDay(task.planned_for, day)) continue;
+    if (!isUntimedDueAt(task.due_at)) continue;
+    if (isAllDayBandEligible(task)) continue;
+    excluded.push(task);
+  }
+  return excluded;
+}
+
 export function partitionTasksForDay(
   tasks: TaskRead[],
   day: Date,
@@ -21,7 +39,9 @@ export function partitionTasksForDay(
   for (const task of tasks) {
     if (!isSamePlannedDay(task.planned_for, day)) continue;
     if (isUntimedDueAt(task.due_at)) {
-      allDayTasks.push(task);
+      if (isAllDayBandEligible(task)) {
+        allDayTasks.push(task);
+      }
     } else {
       timedTasks.push(task);
     }

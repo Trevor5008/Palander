@@ -71,7 +71,11 @@ def build_daily_workspace(db: Session, user_id: int, note_date: date) -> DailyWo
     )
     objective_activity: list[ObjectiveActivityItem] = []
     for objective in objectives:
-        planned_count = sum(1 for t in today_tasks if t.objective_id == objective.id)
+        planned_count = sum(
+            1
+            for t in (*today_tasks, *completed_tasks)
+            if t.objective_id == objective.id
+        )
         completed_count = sum(1 for t in completed_tasks if t.objective_id == objective.id)
         event_count = 0
         event_minutes = 0

@@ -17,7 +17,7 @@ import { EventModal } from "../modals/EventModal";
 import { endOfDay, partitionEvents } from "../utils/apiMappers";
 import { addDays, formatDate, formatDateForInput } from "../utils/date";
 import { getEventsForDay } from "../utils/eventSegments";
-import { partitionTasksForDay } from "../utils/taskTiming";
+import { allDayBandExcludedTasks, partitionTasksForDay } from "../utils/taskTiming";
 
 type DailyMobilePane = "schedule" | "tasks" | "copilot";
 
@@ -53,6 +53,10 @@ export function DailyView() {
   const { allDay: allDayEvents } = partitionEvents(dayEvents);
   const { allDayTasks, timedTasks } = useMemo(
     () => partitionTasksForDay(tasks, selectedDate),
+    [tasks, selectedDate],
+  );
+  const excludedAllDayTasks = useMemo(
+    () => allDayBandExcludedTasks(tasks, selectedDate),
     [tasks, selectedDate],
   );
 
@@ -126,6 +130,7 @@ export function DailyView() {
           <AllDayRow
             events={allDayEvents}
             tasks={allDayTasks}
+            excludedTasks={excludedAllDayTasks}
             domains={domains}
             objectivesById={objectivesById}
             onEditEvent={openEditEvent}

@@ -1,6 +1,10 @@
 import { describe, expect, it } from "vitest";
 import type { TaskRead } from "../types/api";
-import { isUntimedDueAt, partitionTasksForDay } from "./taskTiming";
+import {
+  isAllDayBandEligible,
+  isUntimedDueAt,
+  partitionTasksForDay,
+} from "./taskTiming";
 
 function task(overrides: Partial<TaskRead> & { due_at: string; planned_for: string }): TaskRead {
   return {
@@ -58,5 +62,38 @@ describe("partitionTasksForDay", () => {
     );
     expect(allDayTasks.map((t) => t.id)).toEqual([1]);
     expect(timedTasks.map((t) => t.id)).toEqual([2]);
+  });
+
+  it("excludes completed and event-linked from all-day band", () => {
+    const eod = new Date(2026, 9, 15, 23, 59, 59);
+    const { allDayTasks } = partitionTasksForDay(
+      [
+        task({ id: 1, planned_for: "2026-10-15", due_at: eod.toISOString(), status: "active" }),
+        task({
+          id: 2,
+          planned_for: "2026-10-15",
+          due_at: eod.toISOString(),
+          status: "completed",
+        }),
+        task({
+          id: 3,
+          planned_for: "2026-10-15",
+          due_at: eod.toISOString(),
+          event_id: 99,
+        }),
+      ],
+      day,
+    );
+    expect(allDayTasks.map((t) => t.id)).toEqual([1]);
+  });
+});
+
+describe("isAllDayBandEligible", () => {
+  it("rejects completed cancelled and event-linked", () => {
+    const base = task({ planned_for: "2026-10-15", due_at: new Date(2026, 9, 15, 23, 59).toISOString() });
+    expect(isAllDayBandEligible(base)).toBe(true);
+    expect(isAllDayBandEligible({ ...base, status: "completed" })).toBe(false);
+    expect(isAllDayBandEligible({ ...base, status: "cancelled" })).toBe(false);
+    expect(isAllDayBandEligible({ ...base, event_id: 1 })).toBe(false);
   });
 });
