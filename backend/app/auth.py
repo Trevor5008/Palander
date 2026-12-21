@@ -1,8 +1,10 @@
 from datetime import UTC, datetime, timedelta
+from typing import Literal
 
 import bcrypt
 import jwt
-from fastapi import Depends, HTTPException, status
+from fastapi import Depends, HTTPException, Request, status
+from fastapi.responses import Response
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from sqlalchemy.orm import Session
 
@@ -32,16 +34,61 @@ def decode_access_token(token: str) -> int:
     return int(payload["sub"])
 
 
+_SAMESITE_VALUES: dict[str, Literal["lax", "strict", "none"]] = {
+    "lax": "lax",
+    "strict": "strict",
+    "none": "none",
+}
+
+
+def _samesite_value() -> Literal["lax", "strict", "none"]:
+    return _SAMESITE_VALUES.get(settings.auth_cookie_samesite.strip().lower(), "lax")
+
+
+def set_auth_cookie(response: Response, token: str) -> None:
+    max_age = settings.jwt_expire_minutes * 60
+    response.set_cookie(
+        key=settings.auth_cookie_name,
+        value=token,
+        max_age=max_age,
+        httponly=True,
+        secure=settings.auth_cookie_secure,
+        samesite=_samesite_value(),
+        path="/",
+    )
+
+
+def clear_auth_cookie(response: Response) -> None:
+    response.delete_cookie(
+        key=settings.auth_cookie_name,
+        path="/",
+        httponly=True,
+        secure=settings.auth_cookie_secure,
+        samesite=_samesite_value(),
+    )
+
+
+def _token_from_request(request: Request, credentials: HTTPAuthorizationCredentials | None) -> str | None:
+    cookie_token = request.cookies.get(settings.auth_cookie_name)
+    if cookie_token:
+        return cookie_token
+    if credentials is not None:
+        return credentials.credentials
+    return None
+
+
 def get_current_user_id(
+    request: Request,
     credentials: HTTPAuthorizationCredentials | None = Depends(security),
 ) -> int:
-    if credentials is None:
+    token = _token_from_request(request, credentials)
+    if token is None:
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="Not authenticated",
         )
     try:
-        return decode_access_token(credentials.credentials)
+        return decode_access_token(token)
     except jwt.PyJWTError as exc:
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,

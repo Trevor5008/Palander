@@ -1,5 +1,4 @@
 import { Navigate, Outlet } from "react-router-dom";
-import { getToken } from "../auth/token";
 import { useAuth } from "../context/AuthContext";
 
 export function ProtectedRoute() {
@@ -13,7 +12,7 @@ export function ProtectedRoute() {
     );
   }
 
-  if (!getToken() || !user) {
+  if (!user) {
     return <Navigate to="/login" replace />;
   }
 

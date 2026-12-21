@@ -1,15 +1,22 @@
 from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi.responses import JSONResponse
 from sqlalchemy.orm import Session
 
-from app.auth import create_access_token, get_current_user, verify_password
+from app.auth import (
+    clear_auth_cookie,
+    create_access_token,
+    get_current_user,
+    set_auth_cookie,
+    verify_password,
+)
 from app.database import get_db
 from app.models.user import User
-from app.schemas.auth import LoginRequest, TokenResponse, UserRead
+from app.schemas.auth import LoginRequest, UserRead
 
 router = APIRouter(prefix="/auth", tags=["auth"])
 
 
-@router.post("/login", response_model=TokenResponse)
+@router.post("/login")
 def login(body: LoginRequest, db: Session = Depends(get_db)):
     user = db.query(User).filter(User.username == body.username).first()
     if not user or not verify_password(body.password, user.password_hash):
@@ -17,7 +24,19 @@ def login(body: LoginRequest, db: Session = Depends(get_db)):
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="Invalid username or password",
         )
-    return TokenResponse(access_token=create_access_token(user.id))
+    token = create_access_token(user.id)
+    response = JSONResponse(
+        content={"authenticated": True, "token_type": "cookie"},
+    )
+    set_auth_cookie(response, token)
+    return response
+
+
+@router.post("/logout")
+def logout():
+    response = JSONResponse(content={"ok": True})
+    clear_auth_cookie(response)
+    return response
 
 
 @router.get("/me", response_model=UserRead)
