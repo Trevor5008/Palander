@@ -26,6 +26,8 @@ import type {
 import type {
   AgentChatRequest,
   AgentChatResponse,
+  PlanningDocumentIngestResponse,
+  PlanningDocumentRead,
   ScheduleDiffBatch,
   ScheduleDiffCommitResult,
   ScheduleDiffPreview,
@@ -356,6 +358,38 @@ function agentEndpointErrorMessage(status: number, message: string): string {
     return `${message} — Gemini request failed; check API logs and your API key.`;
   }
   return message;
+}
+
+export async function ingestPlanningDocument(params: {
+  file?: File;
+  text?: string;
+  title?: string;
+}): Promise<PlanningDocumentIngestResponse> {
+  const form = new FormData();
+  if (params.file) {
+    form.append("file", params.file);
+  }
+  if (params.text?.trim()) {
+    form.append("text", params.text.trim());
+  }
+  if (params.title?.trim()) {
+    form.append("title", params.title.trim());
+  }
+  const response = await fetch(`${API_URL}/agent/documents`, {
+    method: "POST",
+    credentials: "include",
+    body: form,
+  });
+  if (!response.ok) {
+    const detail = await response.text();
+    throw new ApiError(detail || `Ingest failed: ${response.status}`, response.status);
+  }
+  return response.json() as Promise<PlanningDocumentIngestResponse>;
+}
+
+export async function listPlanningDocuments(): Promise<PlanningDocumentRead[]> {
+  const data = await request<{ items: PlanningDocumentRead[] }>("/agent/documents");
+  return data.items;
 }
 
 export async function postAgentChat(body: AgentChatRequest): Promise<AgentChatResponse> {

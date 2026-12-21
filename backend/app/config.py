@@ -28,6 +28,10 @@ class Settings(BaseSettings):
     agent_context_horizon_days: int = 14
     agent_context_timezone: str = "America/New_York"
 
+    embedding_model: str = "text-embedding-004"
+    embedding_dimensions: int = 768
+    embedding_use_gemini: bool = True
+
     @property
     def cors_origins_list(self) -> list[str]:
         return [origin.strip() for origin in self.cors_origins.split(",") if origin.strip()]

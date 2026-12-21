@@ -27,6 +27,7 @@ dist/
 .env
 .env.*
 !.env.example
+docker-compose.env
 
 # IDE / OS
 .idea/

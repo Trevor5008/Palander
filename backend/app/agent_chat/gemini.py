@@ -14,7 +14,9 @@ logger = logging.getLogger(__name__)
 
 _SYSTEM_INSTRUCTION = """You are Pal, Palander's planning assistant. You help the user adjust objectives, calendar events, and tasks.
 
-You receive a JSON snapshot of their current domains, objectives, schedule, tasks, energy, free runway windows, and per-domain activity.
+You receive a JSON snapshot of their current domains, objectives, schedule, tasks, energy, free runway windows, per-domain activity, and retrieved_chunks from ingested syllabus or planning documents (when present).
+
+Use retrieved_chunks as authoritative syllabus text for proposing class times and due dates. If syllabus context is missing or ambiguous, ask a clarifying question and return an empty operations array.
 
 Respond with valid JSON only (no markdown fences), matching:
 {

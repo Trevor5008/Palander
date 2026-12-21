@@ -16,10 +16,19 @@ export type DiffPreviewItem = {
   after: Record<string, unknown> | null;
 };
 
+export type ScheduleCollisionWarning = {
+  operation_index: number;
+  existing_event_id: number;
+  existing_event_title: string;
+  overlap_start: string;
+  overlap_end: string;
+};
+
 export type ScheduleDiffPreview = {
   valid: boolean;
   items: DiffPreviewItem[];
   batch_errors: string[];
+  collision_warnings?: ScheduleCollisionWarning[];
 };
 
 export type ScheduleDiffCommitResult = {
@@ -36,6 +45,21 @@ export type ChatTurn = {
 export type AgentChatRequest = {
   message: string;
   history?: ChatTurn[];
+  document_ids?: number[];
+};
+
+export type PlanningDocumentIngestResponse = {
+  id: number;
+  title: string;
+  chunk_count: number;
+};
+
+export type PlanningDocumentRead = {
+  id: number;
+  title: string;
+  source_filename: string | null;
+  mime_type: string | null;
+  created_at: string;
 };
 
 export type AgentChatResponse = {

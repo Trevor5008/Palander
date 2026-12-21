@@ -7,6 +7,7 @@ from app.models.objective import Objective
 from app.models.reminder import Reminder
 from app.models.task import Task
 from app.models.task_occurrence import TaskOccurrence
+from app.models.planning_document import PlanningDocument, PlanningDocumentChunk
 from app.models.user import User
 
 __all__ = [
@@ -20,4 +21,6 @@ __all__ = [
     "TaskOccurrence",
     "EventOccurrenceException",
     "event_objectives",
+    "PlanningDocument",
+    "PlanningDocumentChunk",
 ]

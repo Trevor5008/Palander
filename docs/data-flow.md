@@ -181,6 +181,8 @@ Direct tooling (no LLM) can still call diff endpoints:
 
 Pal and syllabus tooling can also send a **`ScheduleDiffBatch`** directly—no silent writes.
 
+**Syllabus retrieval (issue #30):** Planning Pal can index syllabus PDF/text via `POST /agent/documents`. Chunks are embedded (pgvector on Postgres; SQLite JSON in tests). `POST /agent/chat` embeds the user message, runs hybrid SQL+vector retrieval into `context.retrieved_chunks`, then Gemini proposes a `ScheduleDiffBatch`. `preview_schedule_diff` adds **collision_warnings** when proposed event times overlap existing timed events (warn-only).
+
 **Daily UI (`/`):** Same Pal workspace as Planning (chat + diff manifest) sits beside daily execution; untimed tasks (`due_at` at local `00:00` or `23:59`) render in the all-day row instead of the hourly grid (`WeekTimeline` / `DayTimeline`).
 
 **Planning UI (`/planning`):** Pal calls **`POST /agent/chat`** (conversation + staged batch), **`POST /agent/preview-diff`** (re-validate), and **`POST /agent/commit-diff`** (apply). The diff manifest shows per-operation field summaries from the preview payload; the Live Objectives board reloads after a successful commit.

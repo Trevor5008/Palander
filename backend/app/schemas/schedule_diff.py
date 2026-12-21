@@ -410,10 +410,19 @@ class DiffPreviewItem(BaseModel):
     after: dict[str, Any] | None = None
 
 
+class ScheduleCollisionWarning(BaseModel):
+    operation_index: int
+    existing_event_id: int
+    existing_event_title: str
+    overlap_start: datetime
+    overlap_end: datetime
+
+
 class ScheduleDiffPreview(BaseModel):
     valid: bool
     items: list[DiffPreviewItem]
     batch_errors: list[str] = Field(default_factory=list)
+    collision_warnings: list[ScheduleCollisionWarning] = Field(default_factory=list)
 
 
 class ScheduleDiffCommitResult(BaseModel):
