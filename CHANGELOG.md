@@ -9,6 +9,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **Hybrid syllabus retrieval for Pal** ([#30](https://github.com/Trevor5008/Palander/issues/30)): `planning_documents` / `planning_document_chunks` (Alembic 012, pgvector on Postgres), `POST/GET /agent/documents`, hybrid SQL+vector retrieval into `context.retrieved_chunks`, schedule **collision_warnings** on diff preview; Planning UI attach PDF / paste syllabus
+- **24/7 Docker dogfood profile** ([#31](https://github.com/Trevor5008/Palander/issues/31)): Compose `dogfood` (`web` nginx on :8080, daily `pg_dump` backup sidecar), `pgvector/pgvector:pg16`, [`docs/deploy/docker-dogfood.md`](docs/deploy/docker-dogfood.md); HttpOnly session cookie auth for browsers (Bearer retained for tests)
+- Pal agent **golden eval** harness (offline pytest fixtures, CI) ([#32](https://github.com/Trevor5008/Palander/issues/32))
+- Mobile PWA shell, 72h task radar, energy highlighting ([#29](https://github.com/Trevor5008/Palander/issues/29))
 - Dark-first design tokens, domain-tinted entry pills, Gochi Hand + Inter fonts, theme toggle (dark/light/system) ([#24](https://github.com/Trevor5008/Palander/issues/24))
 - Frontend test foundation (Vitest, React Testing Library) with Daily execution occurrence-scoped complete workflow test; CI runs `npm test`
 - [`docs/clean-checkout.md`](docs/clean-checkout.md) verified setup matrix; [`docs/dependency-audit.md`](docs/dependency-audit.md) npm/pip audit log
@@ -18,11 +22,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- Planning Pal chat requests send `credentials: include` (no JWT in `localStorage`); `POST /auth/logout` clears session cookie
+- `docs/data-flow.md` agent sequences updated for syllabus ingest and retrieval
 - Dev/test default `JWT_SECRET` and `.env.example` match Docker Compose (32+ bytes) so PyJWT HS256 key-length warnings do not fire on pytest
 - README: `npm ci`, Compose `--wait` + health smoke, links to verification docs; frontend lockfile updates from `npm audit fix` (high findings); Docker vs native prerequisites and Windows venv activation only for native backend
 
 ### Fixed
 
+- Syllabus embeddings: default `EMBEDDING_MODEL` to `gemini-embedding-001` (Google GenAI embed API; replaces invalid `text-embedding-004` id)
 - Vitest on CI: use `pool: threads`, jsdom 24.x, and skip Tailwind in test mode to avoid fork-worker `undici` crashes on Node 20
 - Remove erroneous `httpx2` from `requirements-dev.txt`; stop tracking `frontend/tsconfig.tsbuildinfo`
 

@@ -28,7 +28,7 @@ class Settings(BaseSettings):
     agent_context_horizon_days: int = 14
     agent_context_timezone: str = "America/New_York"
 
-    embedding_model: str = "text-embedding-004"
+    embedding_model: str = "gemini-embedding-001"
     embedding_dimensions: int = 768
     embedding_use_gemini: bool = True
 
