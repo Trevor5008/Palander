@@ -80,6 +80,16 @@ export function DiffManifestDrawer({
                               ))}
                             </ul>
                           )}
+                          {batch.preview?.collision_warnings &&
+                            batch.preview.collision_warnings.length > 0 && (
+                              <ul className="mt-2 space-y-0.5 text-xs text-amber-700 dark:text-amber-400">
+                                {batch.preview.collision_warnings.map((w) => (
+                                  <li key={`${w.operation_index}-${w.existing_event_id}`}>
+                                    Op {w.operation_index + 1} overlaps “{w.existing_event_title}”
+                                  </li>
+                                ))}
+                              </ul>
+                            )}
                           {batch.commitError && (
                             <p className="mt-2 text-xs text-red-600" role="alert">
                               {batch.commitError}

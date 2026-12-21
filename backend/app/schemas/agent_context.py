@@ -70,6 +70,16 @@ class DomainActivityItem(BaseModel):
     neglected: bool = False
 
 
+class ContextRetrievedChunk(BaseModel):
+    document_id: int
+    document_title: str
+    source_filename: str | None = None
+    chunk_index: int
+    content: str
+    score: float
+    page_number: int | None = None
+
+
 class ContextLimitsInfo(BaseModel):
     objectives_cap: int
     events_cap: int
@@ -94,3 +104,4 @@ class AgentContextSnapshot(BaseModel):
     free_runway_windows: list[RunwayWindowItem]
     domain_activity: list[DomainActivityItem]
     limits: ContextLimitsInfo
+    retrieved_chunks: list[ContextRetrievedChunk] = Field(default_factory=list)

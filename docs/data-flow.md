@@ -1,6 +1,6 @@
 # Data flow
 
-How events, tasks, and objectives move between the React UI, FastAPI API, and PostgreSQL (v0.13.0). Auth uses JWT Bearer tokens (`POST /auth/login`).
+How events, tasks, and objectives move between the React UI, FastAPI API, and PostgreSQL (v0.13.0+). Browser auth uses an HttpOnly session cookie (`POST /auth/login`); scripts/tests may use Bearer JWT.
 
 ## Schema
 
@@ -10,7 +10,7 @@ Entity-relationship reference: [`schema.md`](schema.md).
 
 ```mermaid
 flowchart TB
-  subgraph frontend [Frontend — React / Vite]
+  subgraph frontend ["Frontend: React / Vite"]
     DailyView[DailyView]
     PlanningView[PlanningView]
     CalendarView[CalendarView]
@@ -19,7 +19,7 @@ flowchart TB
     apiTs[api.ts]
   end
 
-  subgraph backend [Backend — FastAPI]
+  subgraph backend ["Backend: FastAPI"]
     domainsRouter["GET /domains"]
     objectivesRouter["/objectives CRUD"]
     eventsRouter["/events CRUD"]
@@ -68,45 +68,49 @@ Typical path when a user opens a view, creates or edits an entry, and sees it re
 
 ```mermaid
 sequenceDiagram
-  participant View as CalendarView / DailyView
+  participant View as CalendarOrDailyView
   participant Modal as EventModal
-  participant Mappers as apiMappers.ts
-  participant API as api.ts
-  participant BE as FastAPI routers
+  participant Mappers as apiMappers
+  participant API as apiClient
+  participant BE as FastAPI
   participant DB as PostgreSQL
 
-  Note over View,DB: Page load — list entries for date range
-  View->>API: GET /events?start&end
-  View->>API: GET /tasks?start&end
-  API->>BE: list_events / list_tasks
-  BE->>DB: SELECT WHERE user_id AND date range
-  DB-->>View: EventRead[] + TaskRead[]
-  View->>View: Render day markers or timeline blocks
+  Note over View,DB: Page load lists for date range
+  View->>API: GET events and tasks in range
+  API->>BE: list_events and list_tasks
+  BE->>DB: SELECT by user and dates
+  BE-->>API: EventRead and TaskRead rows
+  API-->>View: JSON arrays
+  View->>View: Render timeline or markers
 
   Note over View,DB: Daily execution pane
-  View->>API: GET /daily-workspace?date=
-  BE->>DB: tasks by planned_for / overdue / completed
-  DB-->>View: Today / Overdue / Completed sections
+  View->>API: GET daily-workspace
+  API->>BE: assemble sections
+  BE->>DB: planned overdue completed queries
+  BE-->>API: workspace payload
+  API-->>View: Today Overdue Completed
 
-  Note over View,DB: Open modal — create or click existing item
-  View->>Modal: open (defaultDate or editEvent / editTask)
-  Modal->>API: GET /domains, GET /objectives?domain_id=
-  Modal->>API: GET /events (month range, task linked-event dropdown)
+  Note over View,DB: Open modal create or edit
+  View->>Modal: open with date or existing item
+  Modal->>API: GET domains and objectives
+  Modal->>API: GET events for link dropdown
 
   Note over View,DB: Save
-  Modal->>Mappers: eventFormToCreate / taskFormToCreate (or Update)
-  Mappers-->>Modal: JSON body with start_at, planned_for, due_at, domain_id, objectives (events: objective_ids; tasks: objective_id)
+  Modal->>Mappers: form to Create or Update DTO
+  Mappers-->>Modal: JSON with domain and objective links
   alt Create
-    Modal->>API: POST /events or POST /tasks
-    API->>BE: create (link validation)
+    Modal->>API: POST events or tasks
+    API->>BE: validate links then insert
     BE->>DB: INSERT
   else Edit
-    Modal->>API: PATCH
+    Modal->>API: PATCH events or tasks
+    API->>BE: validate then update
     BE->>DB: UPDATE
   end
-  DB-->>Modal: OK
-  Modal->>View: onSaved()
-  View->>API: refetch lists + daily-workspace
+  BE-->>API: saved row
+  API-->>Modal: success
+  Modal->>View: onSaved callback
+  View->>API: refetch lists and workspace
 ```
 
 ## Field mapping (modal → API)
@@ -161,25 +165,32 @@ Natural-language planning uses **`POST /agent/chat`**: deterministic context ass
 ```mermaid
 sequenceDiagram
   participant UI as Planning_Pal
+  participant Ingest as POST_agent_documents
   participant Chat as POST_agent_chat
   participant Ctx as agent_context
+  participant Retr as hybrid_retrieval
   participant Gemini as Gemini_API
   participant Prev as preview_schedule_diff
   participant DB as PostgreSQL
 
-  UI->>Chat: message + history (JWT)
+  UI->>Ingest: syllabus PDF or text
+  Ingest->>DB: chunk and embed
+  UI->>Chat: message plus history and document_ids
   Chat->>Ctx: assemble snapshot
   Ctx->>DB: SELECT only
-  Chat->>Gemini: JSON context + user message
-  Gemini-->>Chat: reply + operations[]
-  Chat->>Prev: ScheduleDiffBatch
-  Prev->>DB: SELECT validation
-  Chat-->>UI: reply, preview, proposed_batch
+  Chat->>Retr: embed message and search chunks
+  Retr->>DB: SQL scope plus vector rank
+  Retr-->>Chat: retrieved_chunks
+  Chat->>Gemini: context plus user message
+  Gemini-->>Chat: reply and ScheduleDiffBatch
+  Chat->>Prev: preview batch
+  Prev->>DB: validate and collision check
+  Chat-->>UI: reply preview and proposed_batch
 ```
 
-Direct tooling (no LLM) can still call diff endpoints:
+Direct tooling (no LLM) can still call diff endpoints. Pal and syllabus tooling can also send a **`ScheduleDiffBatch`** directly—no silent writes.
 
-Pal and syllabus tooling can also send a **`ScheduleDiffBatch`** directly—no silent writes.
+**Syllabus retrieval (#30):** Chunks use pgvector on Postgres (JSON embeddings in SQLite tests). `preview_schedule_diff` adds **collision_warnings** when proposed event times overlap existing timed events (warn-only).
 
 **Daily UI (`/`):** Same Pal workspace as Planning (chat + diff manifest) sits beside daily execution; untimed tasks (`due_at` at local `00:00` or `23:59`) render in the all-day row instead of the hourly grid (`WeekTimeline` / `DayTimeline`).
 
@@ -195,7 +206,7 @@ sequenceDiagram
   UI->>API: POST /agent/preview-diff (JWT)
   API->>Svc: validate + snapshot
   Svc->>DB: SELECT only (before rows)
-  Svc-->>UI: ScheduleDiffPreview valid, items[].before/after
+  Svc-->>UI: preview valid flag and per-item before or after
 
   UI->>API: POST /agent/commit-diff (same batch)
   API->>Svc: validate + apply in one transaction

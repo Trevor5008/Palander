@@ -1,5 +1,5 @@
 import { useCallback, useMemo, useState } from "react";
-import { ApiError, commitScheduleDiff, postAgentChat, previewScheduleDiff } from "../api";
+import { ApiError, commitScheduleDiff, ingestPlanningDocument, postAgentChat, previewScheduleDiff } from "../api";
 import type { ChatMessage } from "../types/agentDiff";
 import type { ChatTurn, StagedBatch } from "../types/scheduleDiff";
 
@@ -11,7 +11,7 @@ const WELCOME: ChatMessage = {
   id: "welcome",
   role: "assistant",
   content:
-    "Describe what you want to change in your objectives or schedule—I will stage proposals in the diff manifest for you to preview and apply.",
+    "Describe what you want to change in your objectives or schedule—I will stage proposals in the diff manifest for you to preview and apply. Attach a syllabus PDF or paste text so Pal can read course details.",
   createdAt: new Date().toISOString(),
 };
 
@@ -29,6 +29,10 @@ export function useAgentWorkspaceState(options: UseAgentWorkspaceStateOptions = 
   const [failedText, setFailedText] = useState<string | null>(null);
   const [previewingId, setPreviewingId] = useState<string | null>(null);
   const [applyingId, setApplyingId] = useState<string | null>(null);
+  const [activeDocumentIds, setActiveDocumentIds] = useState<number[]>([]);
+  const [ingesting, setIngesting] = useState(false);
+  const [ingestError, setIngestError] = useState<string | null>(null);
+  const [attachedLabel, setAttachedLabel] = useState<string | null>(null);
 
   const stagedBatches = useMemo(
     () => batches.filter((b) => b.status === "staged"),
@@ -45,6 +49,33 @@ export function useAgentWorkspaceState(options: UseAgentWorkspaceStateOptions = 
         content: m.content,
       }));
   }, [messages]);
+
+  const ingestSyllabus = useCallback(async (params: { file?: File; text?: string }) => {
+    setIngesting(true);
+    setIngestError(null);
+    try {
+      const result = await ingestPlanningDocument(params);
+      setActiveDocumentIds((prev) => [...new Set([...prev, result.id])]);
+      setAttachedLabel(result.title);
+      const note: ChatMessage = {
+        id: newId(),
+        role: "assistant",
+        content: `Attached syllabus “${result.title}” (${result.chunk_count} chunks indexed). Ask Pal to add classes or deadlines from it.`,
+        createdAt: new Date().toISOString(),
+      };
+      setMessages((prev) => [...prev, note]);
+    } catch (err) {
+      const message =
+        err instanceof ApiError
+          ? err.message
+          : err instanceof Error
+            ? err.message
+            : "Syllabus ingest failed";
+      setIngestError(message);
+    } finally {
+      setIngesting(false);
+    }
+  }, []);
 
   const sendMessage = useCallback(
     async (text: string, opts: { retry?: boolean } = {}) => {
@@ -64,7 +95,11 @@ export function useAgentWorkspaceState(options: UseAgentWorkspaceStateOptions = 
       setFailedText(null);
       try {
         const history = buildHistory(opts.retry ? 1 : 0);
-        const response = await postAgentChat({ message: trimmed, history });
+        const response = await postAgentChat({
+          message: trimmed,
+          history,
+          document_ids: activeDocumentIds.length > 0 ? activeDocumentIds : undefined,
+        });
         let replyText = response.reply;
         if (response.llm_parse_errors.length > 0) {
           replyText += `\n\n(Parser notes: ${response.llm_parse_errors.join("; ")})`;
@@ -103,7 +138,7 @@ export function useAgentWorkspaceState(options: UseAgentWorkspaceStateOptions = 
         setSending(false);
       }
     },
-    [buildHistory],
+    [activeDocumentIds, buildHistory],
   );
 
   const retryLast = useCallback(() => {
@@ -143,19 +178,14 @@ export function useAgentWorkspaceState(options: UseAgentWorkspaceStateOptions = 
           setBatches((prev) =>
             prev.map((b) =>
               b.id === id
-                ? {
-                    ...b,
-                    commitError: result.errors.join("; ") || "Commit rejected",
-                  }
+                ? { ...b, commitError: result.errors.join("; ") || "Commit failed" }
                 : b,
             ),
           );
           return;
         }
         setBatches((prev) =>
-          prev.map((b) =>
-            b.id === id ? { ...b, status: "applied" as const, commitError: null } : b,
-          ),
+          prev.map((b) => (b.id === id ? { ...b, status: "applied" as const, commitError: null } : b)),
         );
         onCommitSuccess?.();
         onObjectivesRefresh?.();
@@ -186,7 +216,12 @@ export function useAgentWorkspaceState(options: UseAgentWorkspaceStateOptions = 
     failedText,
     previewingId,
     applyingId,
+    activeDocumentIds,
+    attachedLabel,
+    ingesting,
+    ingestError,
     sendMessage,
+    ingestSyllabus,
     retryLast,
     previewBatch,
     applyBatch,

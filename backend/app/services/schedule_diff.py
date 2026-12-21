@@ -283,7 +283,15 @@ def preview_schedule_diff(db: Session, user_id: int, batch: ScheduleDiffBatch) -
             _preview_item(db, user_id, op, index, per_item_errors[index], ref_map)
         )
     valid = not batch_errors and all(item.valid for item in items)
-    return ScheduleDiffPreview(valid=valid, items=items, batch_errors=batch_errors)
+    from app.services.schedule_collisions import detect_schedule_collisions
+
+    collision_warnings = detect_schedule_collisions(db, user_id, batch)
+    return ScheduleDiffPreview(
+        valid=valid,
+        items=items,
+        batch_errors=batch_errors,
+        collision_warnings=collision_warnings,
+    )
 
 
 def _partition_ops(batch: ScheduleDiffBatch) -> dict[str, list[DiffOp]]:

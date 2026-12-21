@@ -14,6 +14,7 @@ class ChatTurn(BaseModel):
 class AgentChatRequest(BaseModel):
     message: str = Field(..., max_length=4000)
     history: list[ChatTurn] = Field(default_factory=list, max_length=20)
+    document_ids: list[int] = Field(default_factory=list, max_length=20)
 
 
 class AgentChatResponse(BaseModel):

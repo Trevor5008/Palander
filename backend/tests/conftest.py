@@ -20,6 +20,11 @@ engine = create_engine(
 TestingSessionLocal = sessionmaker(autocommit=False, autoflush=False, bind=engine)
 
 
+@pytest.fixture(autouse=True)
+def deterministic_embeddings(monkeypatch):
+    monkeypatch.setattr("app.config.settings.embedding_use_gemini", False)
+
+
 @pytest.fixture()
 def db_session():
     Base.metadata.create_all(bind=engine)

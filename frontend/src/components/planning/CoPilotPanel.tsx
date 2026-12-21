@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from "react";
-import { ArrowPathIcon, PaperAirplaneIcon } from "@heroicons/react/24/outline";
+import { ArrowPathIcon, PaperAirplaneIcon, PaperClipIcon } from "@heroicons/react/24/outline";
 import type { ChatMessage } from "../../types/agentDiff";
 
 type CoPilotPanelProps = {
@@ -8,6 +8,11 @@ type CoPilotPanelProps = {
   error?: string | null;
   onRetry?: () => void;
   onSend: (text: string) => void;
+  attachedLabel?: string | null;
+  ingesting?: boolean;
+  ingestError?: string | null;
+  onIngestFile?: (file: File) => void;
+  onIngestText?: (text: string) => void;
 };
 
 const SUGGESTIONS = [
@@ -18,10 +23,24 @@ const SUGGESTIONS = [
 
 const MAX_INPUT_HEIGHT_PX = 160;
 
-export function CoPilotPanel({ messages, sending, error, onRetry, onSend }: CoPilotPanelProps) {
+export function CoPilotPanel({
+  messages,
+  sending,
+  error,
+  onRetry,
+  onSend,
+  attachedLabel,
+  ingesting = false,
+  ingestError,
+  onIngestFile,
+  onIngestText,
+}: CoPilotPanelProps) {
   const [draft, setDraft] = useState("");
+  const [pasteOpen, setPasteOpen] = useState(false);
+  const [pasteText, setPasteText] = useState("");
   const endRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLTextAreaElement>(null);
+  const fileInputRef = useRef<HTMLInputElement>(null);
   const hasConversation = messages.some((m) => m.role === "user");
 
   useEffect(() => {
@@ -112,6 +131,82 @@ export function CoPilotPanel({ messages, sending, error, onRetry, onSend }: CoPi
       </div>
 
       <form onSubmit={handleSubmit} className="shrink-0 border-t border-border p-3">
+        {(attachedLabel || ingestError) && (
+          <div className="mb-2 space-y-1 text-xs">
+            {attachedLabel && (
+              <p className="text-text-muted">
+                Syllabus context: <span className="text-text">{attachedLabel}</span>
+              </p>
+            )}
+            {ingestError && (
+              <p className="text-danger" role="alert">
+                {ingestError}
+              </p>
+            )}
+          </div>
+        )}
+        {pasteOpen && (
+          <div className="mb-2 space-y-2 rounded-md border border-border bg-bg p-2">
+            <textarea
+              value={pasteText}
+              onChange={(e) => setPasteText(e.target.value)}
+              rows={3}
+              placeholder="Paste syllabus text…"
+              className="w-full resize-y rounded border border-border bg-surface px-2 py-1 text-sm"
+            />
+            <div className="flex gap-2">
+              <button
+                type="button"
+                disabled={ingesting || !pasteText.trim()}
+                onClick={() => {
+                  onIngestText?.(pasteText);
+                  setPasteText("");
+                  setPasteOpen(false);
+                }}
+                className="rounded border border-today/60 px-2 py-1 text-xs text-today disabled:opacity-50"
+              >
+                {ingesting ? "Indexing…" : "Index text"}
+              </button>
+              <button
+                type="button"
+                onClick={() => setPasteOpen(false)}
+                className="rounded border border-border px-2 py-1 text-xs text-text-muted"
+              >
+                Cancel
+              </button>
+            </div>
+          </div>
+        )}
+        <input
+          ref={fileInputRef}
+          type="file"
+          accept="application/pdf,.pdf,text/plain"
+          className="hidden"
+          onChange={(e) => {
+            const file = e.target.files?.[0];
+            if (file) onIngestFile?.(file);
+            e.target.value = "";
+          }}
+        />
+        <div className="mb-2 flex flex-wrap gap-2">
+          <button
+            type="button"
+            disabled={ingesting}
+            onClick={() => fileInputRef.current?.click()}
+            className="inline-flex items-center gap-1 rounded border border-border px-2 py-1 text-xs text-text-muted hover:bg-bg disabled:opacity-50"
+          >
+            <PaperClipIcon className="size-3.5" aria-hidden />
+            Attach PDF
+          </button>
+          <button
+            type="button"
+            disabled={ingesting}
+            onClick={() => setPasteOpen((v) => !v)}
+            className="rounded border border-border px-2 py-1 text-xs text-text-muted hover:bg-bg disabled:opacity-50"
+          >
+            Paste syllabus
+          </button>
+        </div>
         <div className="flex items-end gap-2">
           <label htmlFor="copilot-input" className="sr-only">
             Message Pal
