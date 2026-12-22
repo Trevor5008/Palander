@@ -5,7 +5,7 @@ from app.embeddings.client import get_embedding_client
 from app.schemas.agent_chat import AgentChatRequest, AgentChatResponse
 from app.services.agent_context import assemble_agent_context
 from app.services.hybrid_retrieval import hybrid_retrieve
-from app.services.schedule_diff import preview_schedule_diff
+from app.services.staged_diff_batches import create_staged_batch
 
 
 async def run_agent_chat(
@@ -29,11 +29,23 @@ async def run_agent_chat(
     reply, batch, parse_errors = await propose_schedule_changes(
         context, body.history, body.message
     )
-    preview = preview_schedule_diff(db, user_id, batch) if batch is not None else None
+    preview = None
+    staged_batch_id = None
+    if batch is not None and batch.operations:
+        staged = create_staged_batch(
+            db,
+            user_id,
+            batch,
+            source_reply=reply,
+            source="pal_chat",
+        )
+        preview = staged.preview
+        staged_batch_id = staged.id
     return AgentChatResponse(
         reply=reply,
         context=context,
         proposed_batch=batch,
         preview=preview,
+        staged_batch_id=staged_batch_id,
         llm_parse_errors=parse_errors,
     )

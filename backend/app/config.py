@@ -32,6 +32,9 @@ class Settings(BaseSettings):
     embedding_dimensions: int = 768
     embedding_use_gemini: bool = True
 
+    palander_service_token: str | None = None
+    palander_service_user_id: int | None = None
+
     @property
     def cors_origins_list(self) -> list[str]:
         return [origin.strip() for origin in self.cors_origins.split(",") if origin.strip()]
