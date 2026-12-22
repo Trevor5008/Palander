@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import json
 import logging
+import time
 from typing import Protocol
 
 from app.agent_chat.response import parse_agent_model_text
@@ -28,7 +29,8 @@ Each item in operations must be one of:
 - Objective CREATE: {"entity": "objective", "op": "CREATE", "client_ref": "obj-1", "data": {"title": "...", "domain_id": <int from context.domains>, "status": "active", "target_date": "YYYY-MM-DDTHH:MM:SS" or null, "target_hours": <number or null>}}
 - Objective UPDATE: {"entity": "objective", "op": "UPDATE", "id": <int>, "data": {...}}
 - Objective DELETE: {"entity": "objective", "op": "DELETE", "id": <int>}
-- Event CREATE: {"entity": "event", "op": "CREATE", "client_ref": "ev-1", "data": {"title": "...", "start_at": "ISO8601", "end_at": "ISO8601", "domain_id": <int>, "buffer_before_mins": 0, "buffer_after_mins": 0, "objective_ids": []}}
+- Event CREATE: {"entity": "event", "op": "CREATE", "client_ref": "ev-1", "data": {"title": "...", "start_at": "ISO8601", "end_at": "ISO8601", "domain_id": <int>, "is_recurring": false, "rrule": null, "timezone": null, "recurrence_until": null, "buffer_before_mins": 0, "buffer_after_mins": 0, "objective_ids": []}}
+  For repeating classes/blocks, use a single recurring Event CREATE with "is_recurring": true, "timezone": "<context timezone, e.g. America/New_York>", "recurrence_until": "YYYY-MM-DDTHH:MM:SS", and "rrule": "FREQ=WEEKLY;BYDAY=MO,WE;UNTIL=YYYYMMDDTHHMMSSZ" (FREQ must be DAILY/WEEKLY/MONTHLY, WEEKLY requires BYDAY, always include UNTIL in UTC Z format, never use COUNT=).
 - Event UPDATE/DELETE: {"entity": "event", "op": "UPDATE"|"DELETE", "id": <int>, "data": {...} (for UPDATE)}
 - Task CREATE: {"entity": "task", "op": "CREATE", "client_ref": "task-1", "data": {"name": "...", "planned_for": "YYYY-MM-DD", "due_at": "YYYY-MM-DDTHH:MM:SS", "domain_id": <int>, "objective_id": <int or client_ref or null>, "estimated_duration_minutes": <int or null>, "energy_level": "low"|"medium"|"high"|null}} (planned_for and due_at are required and never null; use "<planned_for>T23:59:59" if no time is specified)
 - Task UPDATE/DELETE: {"entity": "task", "op": "UPDATE"|"DELETE", "id": <int>, "data": {...} (for UPDATE)}
@@ -71,6 +73,7 @@ class GeminiAgentChatClient:
             "message": message,
         }
 
+        started = time.monotonic()
         try:
             response = await self._client.aio.models.generate_content(
                 model=self._model,
@@ -82,9 +85,18 @@ class GeminiAgentChatClient:
                 ),
             )
         except Exception as exc:
-            logger.warning("gemini_agent_chat failed: %s", type(exc).__name__)
+            logger.warning(
+                "gemini_agent_chat failed after %.2fs: %s",
+                time.monotonic() - started,
+                type(exc).__name__,
+            )
             raise
 
+        logger.info(
+            "gemini_agent_chat completed in %.2fs (model=%s)",
+            time.monotonic() - started,
+            self._model,
+        )
         return parse_agent_model_text(response.text or "")
 
 
