@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import logging
 import math
 import re
 
@@ -8,6 +9,8 @@ from sqlalchemy.orm import Session
 
 from app.models.planning_document import PlanningDocument, PlanningDocumentChunk
 from app.schemas.agent_context import ContextRetrievedChunk
+
+logger = logging.getLogger(__name__)
 
 
 def _cosine_similarity(a: list[float], b: list[float]) -> float:
@@ -77,8 +80,9 @@ def hybrid_retrieve(
                 document_ids=document_ids,
                 limit=limit,
             )
-        except Exception:
-            pass
+        except Exception as exc:
+            logger.warning("postgres hybrid retrieval failed, falling back to python: %s", exc)
+            db.rollback()
 
     scored: list[tuple[float, PlanningDocumentChunk, str, str | None]] = []
     for chunk, doc_title, filename in rows:
@@ -137,14 +141,14 @@ def _retrieve_postgres(
         f"""
         SELECT c.document_id, c.chunk_index, c.content, c.page_number,
                d.title AS doc_title, d.source_filename,
-               1 - (c.embedding <=> :query_vec::vector) AS score
+               1 - (c.embedding <=> CAST(:query_vec AS vector)) AS score
         FROM planning_document_chunks c
         JOIN planning_documents d ON d.id = c.document_id
         WHERE c.user_id = :user_id
           AND c.embedding IS NOT NULL
           {doc_filter}
           {kw_filter}
-        ORDER BY c.embedding <=> :query_vec::vector
+        ORDER BY c.embedding <=> CAST(:query_vec AS vector)
         LIMIT :limit
         """
     )
