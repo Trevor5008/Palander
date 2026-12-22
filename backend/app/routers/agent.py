@@ -1,4 +1,6 @@
-from fastapi import APIRouter, Depends, File, Form, HTTPException, UploadFile, status
+from uuid import UUID
+
+from fastapi import APIRouter, Depends, File, Form, HTTPException, Query, UploadFile, status
 from sqlalchemy.orm import Session
 
 from app.agent_chat.gemini import get_gemini_chat_client
@@ -12,7 +14,15 @@ from app.schemas.planning_document import (
     PlanningDocumentRead,
 )
 from app.schemas.schedule_diff import ScheduleDiffBatch, ScheduleDiffCommitResult, ScheduleDiffPreview
+from app.schemas.staged_diff_batch import (
+    StagedDiffBatchCreate,
+    StagedDiffBatchListResponse,
+    StagedDiffBatchRead,
+    StagedDiffBatchStatusUpdate,
+)
+from app.schemas.agent_context import AgentContextSnapshot
 from app.services.agent_chat import run_agent_chat
+from app.services.agent_context import assemble_agent_context
 from app.services.document_ingest import (
     DocumentIngestError,
     ingest_pdf_bytes,
@@ -20,8 +30,17 @@ from app.services.document_ingest import (
     list_planning_documents,
 )
 from app.services.schedule_diff import commit_schedule_diff, preview_schedule_diff
+from app.services.staged_diff_batches import create_staged_batch, list_batches, update_batch_status
 
 router = APIRouter(prefix="/agent", tags=["agent"])
+
+
+@router.get("/context", response_model=AgentContextSnapshot)
+def agent_context(
+    user_id: int = Depends(get_current_user_id),
+    db: Session = Depends(get_db),
+):
+    return assemble_agent_context(db, user_id)
 
 
 def _ensure_gemini_configured() -> None:
@@ -120,6 +139,44 @@ async def agent_ingest_document(
         title=document.title,
         chunk_count=chunk_count,
     )
+
+
+@router.get("/batches", response_model=StagedDiffBatchListResponse)
+def get_staged_batches(
+    user_id: int = Depends(get_current_user_id),
+    db: Session = Depends(get_db),
+    batch_status: list[str] | None = Query(default=None, alias="status"),
+):
+    if batch_status:
+        items = list_batches(db, user_id, statuses=tuple(s for s in batch_status))  # type: ignore[arg-type]
+    else:
+        items = list_batches(db, user_id)
+    return StagedDiffBatchListResponse(items=items)
+
+
+@router.post("/batches", response_model=StagedDiffBatchRead, status_code=status.HTTP_201_CREATED)
+def post_staged_batch(
+    body: StagedDiffBatchCreate,
+    user_id: int = Depends(get_current_user_id),
+    db: Session = Depends(get_db),
+):
+    return create_staged_batch(
+        db,
+        user_id,
+        body.batch,
+        source_reply=body.source_reply,
+        source=body.source,
+    )
+
+
+@router.patch("/batches/{batch_id}", response_model=StagedDiffBatchRead)
+def patch_staged_batch(
+    batch_id: UUID,
+    body: StagedDiffBatchStatusUpdate,
+    user_id: int = Depends(get_current_user_id),
+    db: Session = Depends(get_db),
+):
+    return update_batch_status(db, user_id, batch_id, body.status)
 
 
 @router.post("/preview-diff", response_model=ScheduleDiffPreview)

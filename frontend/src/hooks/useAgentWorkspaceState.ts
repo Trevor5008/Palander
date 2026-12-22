@@ -1,7 +1,15 @@
-import { useCallback, useMemo, useState } from "react";
-import { ApiError, commitScheduleDiff, ingestPlanningDocument, postAgentChat, previewScheduleDiff } from "../api";
+import { useCallback, useEffect, useMemo, useState } from "react";
+import {
+  ApiError,
+  commitScheduleDiff,
+  fetchStagedBatches,
+  ingestPlanningDocument,
+  patchStagedBatchStatus,
+  postAgentChat,
+  previewScheduleDiff,
+} from "../api";
 import type { ChatMessage } from "../types/agentDiff";
-import type { ChatTurn, StagedBatch } from "../types/scheduleDiff";
+import type { ChatTurn, StagedBatch, StagedDiffBatchRead } from "../types/scheduleDiff";
 
 function newId(): string {
   return `${Date.now()}-${Math.random().toString(36).slice(2, 9)}`;
@@ -14,6 +22,19 @@ const WELCOME: ChatMessage = {
     "Describe what you want to change in your objectives or schedule—I will stage proposals in the diff manifest for you to preview and apply. Attach a syllabus PDF or paste text so Pal can read course details.",
   createdAt: new Date().toISOString(),
 };
+
+const STAGED_BATCH_POLL_MS = 30_000;
+
+function stagedBatchFromRead(item: StagedDiffBatchRead): StagedBatch {
+  return {
+    id: item.id,
+    status: item.status,
+    batch: item.batch,
+    preview: item.preview,
+    sourceReply: item.source_reply ?? undefined,
+    createdAt: item.created_at,
+  };
+}
 
 type UseAgentWorkspaceStateOptions = {
   onCommitSuccess?: () => void;
@@ -33,6 +54,37 @@ export function useAgentWorkspaceState(options: UseAgentWorkspaceStateOptions = 
   const [ingesting, setIngesting] = useState(false);
   const [ingestError, setIngestError] = useState<string | null>(null);
   const [attachedLabel, setAttachedLabel] = useState<string | null>(null);
+
+  const refreshStagedBatches = useCallback(async () => {
+    try {
+      const items = await fetchStagedBatches();
+      setBatches(items.map(stagedBatchFromRead));
+    } catch {
+      /* keep local state on transient errors */
+    }
+  }, []);
+
+  useEffect(() => {
+    void refreshStagedBatches();
+  }, [refreshStagedBatches]);
+
+  useEffect(() => {
+    const onFocus = () => {
+      void refreshStagedBatches();
+    };
+    window.addEventListener("focus", onFocus);
+    return () => window.removeEventListener("focus", onFocus);
+  }, [refreshStagedBatches]);
+
+  useEffect(() => {
+    const tick = () => {
+      if (document.visibilityState === "visible") {
+        void refreshStagedBatches();
+      }
+    };
+    const id = window.setInterval(tick, STAGED_BATCH_POLL_MS);
+    return () => window.clearInterval(id);
+  }, [refreshStagedBatches]);
 
   const stagedBatches = useMemo(
     () => batches.filter((b) => b.status === "staged"),
@@ -113,17 +165,32 @@ export function useAgentWorkspaceState(options: UseAgentWorkspaceStateOptions = 
         setMessages((prev) => [...prev, assistantMsg]);
 
         if (response.proposed_batch && response.proposed_batch.operations.length > 0) {
-          setBatches((prev) => [
-            ...prev,
-            {
-              id: newId(),
-              status: "staged",
-              batch: response.proposed_batch!,
-              preview: response.preview,
-              sourceReply: response.reply,
-              createdAt: new Date().toISOString(),
-            },
-          ]);
+          const id = response.staged_batch_id ?? newId();
+          setBatches((prev) => {
+            if (prev.some((b) => b.id === id)) {
+              return prev.map((b) =>
+                b.id === id
+                  ? {
+                      ...b,
+                      batch: response.proposed_batch!,
+                      preview: response.preview,
+                      sourceReply: response.reply,
+                    }
+                  : b,
+              );
+            }
+            return [
+              ...prev,
+              {
+                id,
+                status: "staged",
+                batch: response.proposed_batch!,
+                preview: response.preview,
+                sourceReply: response.reply,
+                createdAt: new Date().toISOString(),
+              },
+            ];
+          });
         }
       } catch (err) {
         const message =
@@ -187,6 +254,11 @@ export function useAgentWorkspaceState(options: UseAgentWorkspaceStateOptions = 
         setBatches((prev) =>
           prev.map((b) => (b.id === id ? { ...b, status: "applied" as const, commitError: null } : b)),
         );
+        try {
+          await patchStagedBatchStatus(id, "applied");
+        } catch {
+          /* commit succeeded; status sync best-effort */
+        }
         onCommitSuccess?.();
         onObjectivesRefresh?.();
       } catch (err) {
@@ -205,6 +277,9 @@ export function useAgentWorkspaceState(options: UseAgentWorkspaceStateOptions = 
     setBatches((prev) =>
       prev.map((b) => (b.id === id ? { ...b, status: "dismissed" as const } : b)),
     );
+    void patchStagedBatchStatus(id, "dismissed").catch(() => {
+      /* best-effort */
+    });
   }, []);
 
   return {

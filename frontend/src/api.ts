@@ -31,6 +31,7 @@ import type {
   ScheduleDiffBatch,
   ScheduleDiffCommitResult,
   ScheduleDiffPreview,
+  StagedDiffBatchRead,
 } from "./types/scheduleDiff";
 
 export class ApiError extends Error {
@@ -419,5 +420,20 @@ export async function commitScheduleDiff(
   return request("/agent/commit-diff", {
     method: "POST",
     body: JSON.stringify(batch),
+  });
+}
+
+export async function fetchStagedBatches(): Promise<StagedDiffBatchRead[]> {
+  const data = await request<{ items: StagedDiffBatchRead[] }>("/agent/batches");
+  return data.items;
+}
+
+export async function patchStagedBatchStatus(
+  batchId: string,
+  status: "applied" | "dismissed",
+): Promise<StagedDiffBatchRead> {
+  return request(`/agent/batches/${batchId}`, {
+    method: "PATCH",
+    body: JSON.stringify({ status }),
   });
 }

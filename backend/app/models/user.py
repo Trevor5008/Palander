@@ -11,6 +11,7 @@ if TYPE_CHECKING:
     from app.models.domain import Domain
     from app.models.energy_log import EnergyLog
     from app.models.planning_document import PlanningDocument
+    from app.models.staged_diff_batch import StagedDiffBatch
 
 class User(Base):
     __tablename__ = "users"
@@ -34,3 +35,4 @@ class User(Base):
     domains: Mapped[list["Domain"]] = relationship(back_populates="user")
     energy_logs: Mapped[list["EnergyLog"]] = relationship(back_populates="user")
     planning_documents: Mapped[list["PlanningDocument"]] = relationship(back_populates="user")
+    staged_diff_batches: Mapped[list["StagedDiffBatch"]] = relationship(back_populates="user")

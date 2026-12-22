@@ -185,10 +185,15 @@ sequenceDiagram
   Gemini-->>Chat: reply and ScheduleDiffBatch
   Chat->>Prev: preview batch
   Prev->>DB: validate and collision check
-  Chat-->>UI: reply preview and proposed_batch
+  Chat->>DB: INSERT staged_diff_batch
+  Chat-->>UI: reply preview staged_batch_id
 ```
 
 Direct tooling (no LLM) can still call diff endpoints. Pal and syllabus tooling can also send a **`ScheduleDiffBatch`** directly—no silent writes.
+
+**Hermes / service auth (#35):** Browsers use HttpOnly session cookies; tests and Hermes may use `Authorization: Bearer` or **`X-API-Key`** when `PALANDER_SERVICE_TOKEN` is set (maps to `PALANDER_SERVICE_USER_ID`). Read-only context: **`GET /agent/context`** (`free_runway_windows`, horizon tasks/events, `domain_activity`; 72h radar = filter tasks by `due_at` or `GET /tasks` with a 72h window).
+
+**Staged batches:** `POST /agent/batches` runs `preview_schedule_diff` and stores the batch (no event/task/objective writes). Planning/Daily diff manifest loads **`GET /agent/batches`** and polls for Hermes-staged rows; apply still uses **`POST /agent/commit-diff`** in the UI only. MCP wrapper: [`mcp/palander/README.md`](../mcp/palander/README.md) (no commit tool).
 
 **Syllabus retrieval (#30):** Chunks use pgvector on Postgres (JSON embeddings in SQLite tests). `preview_schedule_diff` adds **collision_warnings** when proposed event times overlap existing timed events (warn-only).
 

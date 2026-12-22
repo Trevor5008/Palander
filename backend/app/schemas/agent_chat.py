@@ -1,4 +1,5 @@
 from typing import Literal
+from uuid import UUID
 
 from pydantic import BaseModel, Field
 
@@ -22,4 +23,5 @@ class AgentChatResponse(BaseModel):
     context: AgentContextSnapshot
     proposed_batch: ScheduleDiffBatch | None = None
     preview: ScheduleDiffPreview | None = None
+    staged_batch_id: UUID | None = None
     llm_parse_errors: list[str] = Field(default_factory=list)

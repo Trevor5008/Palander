@@ -66,7 +66,19 @@ export type AgentChatResponse = {
   reply: string;
   proposed_batch: ScheduleDiffBatch | null;
   preview: ScheduleDiffPreview | null;
+  staged_batch_id: string | null;
   llm_parse_errors: string[];
+};
+
+export type StagedDiffBatchRead = {
+  id: string;
+  status: StagedBatchStatus;
+  batch: ScheduleDiffBatch;
+  preview: ScheduleDiffPreview | null;
+  source_reply: string | null;
+  source: string | null;
+  created_at: string;
+  updated_at: string;
 };
 
 export type StagedBatchStatus = "staged" | "applied" | "dismissed";

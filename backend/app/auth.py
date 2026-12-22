@@ -1,3 +1,4 @@
+import secrets
 from datetime import UTC, datetime, timedelta
 from typing import Literal
 
@@ -77,23 +78,49 @@ def _token_from_request(request: Request, credentials: HTTPAuthorizationCredenti
     return None
 
 
+def _user_id_from_service_api_key(request: Request) -> int | None:
+    configured = settings.palander_service_token
+    if not configured:
+        return None
+    provided = request.headers.get("X-API-Key")
+    if provided is None:
+        return None
+    if not secrets.compare_digest(provided, configured):
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Invalid API key",
+        )
+    user_id = settings.palander_service_user_id
+    if user_id is None:
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail="Service API key is configured but PALANDER_SERVICE_USER_ID is not set",
+        )
+    return user_id
+
+
 def get_current_user_id(
     request: Request,
     credentials: HTTPAuthorizationCredentials | None = Depends(security),
 ) -> int:
     token = _token_from_request(request, credentials)
-    if token is None:
-        raise HTTPException(
-            status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="Not authenticated",
-        )
-    try:
-        return decode_access_token(token)
-    except jwt.PyJWTError as exc:
-        raise HTTPException(
-            status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="Invalid token",
-        ) from exc
+    if token is not None:
+        try:
+            return decode_access_token(token)
+        except jwt.PyJWTError as exc:
+            raise HTTPException(
+                status_code=status.HTTP_401_UNAUTHORIZED,
+                detail="Invalid token",
+            ) from exc
+
+    service_user_id = _user_id_from_service_api_key(request)
+    if service_user_id is not None:
+        return service_user_id
+
+    raise HTTPException(
+        status_code=status.HTTP_401_UNAUTHORIZED,
+        detail="Not authenticated",
+    )
 
 
 def get_current_user(
