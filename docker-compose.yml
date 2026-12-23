@@ -32,6 +32,11 @@ services:
         required: false
     environment:
       DATABASE_URL: postgresql+psycopg2://${POSTGRES_USER:-postgres}:${POSTGRES_PASSWORD:-postgres}@db:5432/${POSTGRES_DB:-palander}
+      JWT_SECRET: ${JWT_SECRET:-dev-compose-secret-change-me-32chars-min}
+      JWT_EXPIRE_MINUTES: ${JWT_EXPIRE_MINUTES:-10080}
+      CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:5173}
+      AUTH_COOKIE_SECURE: ${AUTH_COOKIE_SECURE:-false}
+      AUTH_COOKIE_SAMESITE: ${AUTH_COOKIE_SAMESITE:-lax}
     depends_on:
       db:
         condition: service_healthy
@@ -49,7 +54,7 @@ services:
       start_period: 30s
 
   web:
-    profiles: ["dogfood"]
+    profiles: ["dogfood", "prod"]
     build:
       context: frontend
       dockerfile: Dockerfile
@@ -61,7 +66,7 @@ services:
         condition: service_healthy
 
   backup:
-    profiles: ["dogfood"]
+    profiles: ["dogfood", "prod"]
     image: postgres:16
     restart: unless-stopped
     depends_on:
@@ -78,6 +83,25 @@ services:
       - ./scripts/backup/pg-dump-daily.sh:/backup.sh:ro
     entrypoint: ["/bin/bash", "/backup.sh"]
 
+  caddy:
+    profiles: ["prod"]
+    image: caddy:2-alpine
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+    environment:
+      PALANDER_DOMAIN: ${PALANDER_DOMAIN:-palander.trevorwerner.com}
+    volumes:
+      - ./deploy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on:
+      web:
+        condition: service_started
+
 volumes:
   pgdata:
   pgbackups:
+  caddy_data:
+  caddy_config:
