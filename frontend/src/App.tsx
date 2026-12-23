@@ -18,12 +18,12 @@ function AppShell({ children }: { children: React.ReactNode }) {
 
     return (
         <div
-            className={`bg-bg text-text ${useViewportHeight ? "flex h-dvh flex-col" : "min-h-screen"}`}
+            className={`bg-bg text-text ${useViewportHeight ? "flex h-dvh max-h-dvh flex-col overflow-hidden" : "min-h-screen"}`}
         >
             <Header widthClass={widthClass} />
             <main
                 className={`mx-auto w-full ${widthClass} ${useViewportHeight
-                    ? "flex min-h-0 flex-1 flex-col px-2 pb-2 pt-2 sm:px-6 sm:pb-4 sm:pt-0"
+                    ? "flex min-h-0 flex-1 flex-col px-2 pb-[max(0px,env(safe-area-inset-bottom))] pt-2 sm:px-6 sm:pt-0"
                     : "max-h-screen overflow-hidden px-3 py-6 sm:px-6 sm:py-8"
                     }`}
             >

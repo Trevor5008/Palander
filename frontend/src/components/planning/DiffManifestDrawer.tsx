@@ -27,7 +27,7 @@ export function DiffManifestDrawer({
   return (
     <Disclosure
       as="div"
-      className="shrink-0 border-t border-border bg-surface"
+      className="shrink-0 bg-surface"
       defaultOpen={stagedCount > 0}
     >
       {({ open }) => (

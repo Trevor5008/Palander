@@ -32,6 +32,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **Mobile Pal chat composer** ([#60](https://github.com/Trevor5008/Palander/issues/60)): fix collapsed textarea when Pal pane opens from `display:none` (skip zero `scrollHeight`, `ResizeObserver` re-measure, `min-h-9`, 16px input on phones); cap workspace grid to `visualViewport` on phone; `h-dvh` shell; composer footer stretch alignment
 - Syllabus embeddings: default `EMBEDDING_MODEL` to `gemini-embedding-001` (Google GenAI embed API; replaces invalid `text-embedding-004` id)
 - Vitest on CI: use `pool: threads`, jsdom 24.x, and skip Tailwind in test mode to avoid fork-worker `undici` crashes on Node 20
 - Remove erroneous `httpx2` from `requirements-dev.txt`; stop tracking `frontend/tsconfig.tsbuildinfo`

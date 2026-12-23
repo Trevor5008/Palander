@@ -1,4 +1,6 @@
-import { useCallback, useMemo, useState } from "react";
+import { useCallback, useMemo, useRef, useState } from "react";
+import { useHeightToVisualViewportBottom } from "../hooks/useHeightToVisualViewportBottom";
+import { useIsPhone } from "../hooks/useMediaQuery";
 import { AllDayRow } from "../components/AllDayRow";
 import { DailyExecutionPane } from "../components/DailyExecutionPane";
 import { DateNavBar } from "../components/DateNavBar";
@@ -103,6 +105,10 @@ export function DailyView() {
   const paneVisibility = (pane: DailyMobilePane) =>
     mobilePane === pane ? "flex lg:flex" : "hidden lg:flex";
 
+  const isPhone = useIsPhone();
+  const workspaceGridRef = useRef<HTMLDivElement>(null);
+  const workspaceGridHeight = useHeightToVisualViewportBottom(workspaceGridRef, isPhone);
+
   return (
     <section className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-lg border border-border bg-surface">
       <DateNavBar
@@ -123,7 +129,17 @@ export function DailyView() {
         className="mx-2 mt-2 shrink-0 lg:hidden"
       />
 
-      <div className="grid min-h-0 flex-1 grid-cols-1 lg:grid-cols-[2fr_3fr]">
+      <div
+        ref={workspaceGridRef}
+        className={`grid min-h-0 grid-cols-1 grid-rows-[minmax(0,1fr)] lg:grid-cols-[2fr_3fr] [&>*]:min-h-0 ${
+          workspaceGridHeight === undefined ? "flex-1" : "shrink-0"
+        }`}
+        style={
+          workspaceGridHeight !== undefined
+            ? { height: workspaceGridHeight, maxHeight: workspaceGridHeight }
+            : undefined
+        }
+      >
         <div
           className={`${paneVisibility("schedule")} min-h-0 min-w-0 flex-col overflow-y-auto lg:overflow-hidden`}
         >
@@ -148,7 +164,7 @@ export function DailyView() {
         </div>
 
         <div
-          className={`${mobilePane === "schedule" ? "hidden" : "flex"} min-h-0 flex-col overflow-hidden lg:flex lg:border-l lg:border-border`}
+          className={`${mobilePane === "schedule" ? "hidden" : "flex"} min-h-0 flex-1 flex-col overflow-hidden lg:flex lg:border-l lg:border-border`}
         >
           <div
             className={`${paneVisibility("tasks")} min-h-0 flex-1 flex-col overflow-hidden lg:border-b lg:border-border`}
@@ -169,7 +185,9 @@ export function DailyView() {
               />
             </div>
           </div>
-          <div className={`${paneVisibility("copilot")} min-h-0 flex-1 flex-col overflow-hidden`}>
+          <div
+            className={`${paneVisibility("copilot")} min-h-0 flex-1 flex-col overflow-hidden`}
+          >
             <CoPilotWorkspacePane {...agent} />
           </div>
         </div>
