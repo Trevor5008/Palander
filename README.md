@@ -137,7 +137,7 @@ cp docker-compose.env.example docker-compose.env   # set JWT_SECRET, passwords, 
 docker compose --env-file docker-compose.env --profile dogfood up -d --build
 ```
 
-UI: http://localhost:8080. Details, backups, and TLS notes: [`docs/deploy/docker-dogfood.md`](docs/deploy/docker-dogfood.md).
+UI: http://localhost:8080. Details and backups: [`docs/deploy/docker-dogfood.md`](docs/deploy/docker-dogfood.md). **Production HTTPS (VPS + PWA):** [`docs/deploy-vps.md`](docs/deploy-vps.md).
 
 ### Tests and lint checks
 

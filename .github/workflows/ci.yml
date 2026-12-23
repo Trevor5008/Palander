@@ -55,6 +55,12 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      - name: Validate Compose files
+        run: |
+          docker compose config --quiet
+          docker compose --profile dogfood config --quiet
+          docker compose -f docker-compose.yml -f deploy/compose.prod.yml --profile prod config --quiet
+
       - name: Build and start services
         run: docker compose up -d --build --wait
 

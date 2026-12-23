@@ -1,0 +1,7 @@
+# Production overlay: do not publish API or nginx on the host (Caddy serves 80/443 only).
+services:
+  api:
+    ports: !override []
+
+  web:
+    ports: !override []

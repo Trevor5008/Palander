@@ -65,7 +65,9 @@ gunzip -c palander-20260101-120000.sql.gz | docker compose exec -T db psql -U po
 
 ## TLS / reverse proxy
 
-Dogfood nginx listens on port 80 inside the stack. Terminate HTTPS on an external reverse proxy (Caddy, Traefik, etc.) and forward to `:8080`. Set `AUTH_COOKIE_SECURE=true` and use a strong `JWT_SECRET`.
+Dogfood nginx listens on port 80 inside the stack. For **production HTTPS** on a VPS, use the in-repo **Caddy** `prod` profile instead of exposing `:8080` publicly: [`docs/deploy-vps.md`](../deploy-vps.md).
+
+For ad hoc TLS in front of local dogfood, any reverse proxy can forward to **http://&lt;host&gt;:8080**; set `AUTH_COOKIE_SECURE=true` and use a strong `JWT_SECRET`.
 
 ## Health checks
 
