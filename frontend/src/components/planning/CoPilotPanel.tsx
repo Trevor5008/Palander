@@ -1,4 +1,12 @@
-import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from "react";
+import {
+  useEffect,
+  useRef,
+  useState,
+  type FormEvent,
+  type KeyboardEvent,
+  type ReactNode,
+} from "react";
+import { useVisualViewportBottomInset } from "../../hooks/useVisualViewportBottomInset";
 import { ArrowPathIcon, PaperAirplaneIcon, PaperClipIcon } from "@heroicons/react/24/outline";
 import type { ChatMessage } from "../../types/agentDiff";
 
@@ -13,6 +21,7 @@ type CoPilotPanelProps = {
   ingestError?: string | null;
   onIngestFile?: (file: File) => void;
   onIngestText?: (text: string) => void;
+  composerAccessory?: ReactNode;
 };
 
 const SUGGESTIONS = [
@@ -34,7 +43,9 @@ export function CoPilotPanel({
   ingestError,
   onIngestFile,
   onIngestText,
+  composerAccessory,
 }: CoPilotPanelProps) {
+  const keyboardBottomInset = useVisualViewportBottomInset();
   const [draft, setDraft] = useState("");
   const [pasteOpen, setPasteOpen] = useState(false);
   const [pasteText, setPasteText] = useState("");
@@ -130,7 +141,13 @@ export function CoPilotPanel({
         <div ref={endRef} />
       </div>
 
-      <form onSubmit={handleSubmit} className="shrink-0 border-t border-border p-3">
+      {composerAccessory}
+
+      <form
+        onSubmit={handleSubmit}
+        className="shrink-0 border-t border-border bg-surface p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]"
+        style={keyboardBottomInset > 0 ? { marginBottom: keyboardBottomInset } : undefined}
+      >
         {(attachedLabel || ingestError) && (
           <div className="mb-2 space-y-1 text-xs">
             {attachedLabel && (
@@ -218,6 +235,11 @@ export function CoPilotPanel({
             value={draft}
             onChange={(e) => setDraft(e.target.value)}
             onKeyDown={handleKeyDown}
+            onFocus={() => {
+              requestAnimationFrame(() => {
+                inputRef.current?.scrollIntoView({ block: "end", behavior: "smooth" });
+              });
+            }}
             placeholder="Ask to adjust objectives, tasks, or schedule…"
             enterKeyHint="send"
             className="min-w-0 flex-1 resize-none rounded-md border border-border bg-bg px-3 py-2 text-sm leading-5 focus:border-today/60 focus:outline-none"

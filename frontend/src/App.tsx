@@ -23,7 +23,7 @@ function AppShell({ children }: { children: React.ReactNode }) {
             <Header widthClass={widthClass} />
             <main
                 className={`mx-auto w-full ${widthClass} ${useViewportHeight
-                    ? "flex min-h-0 flex-1 flex-col px-2 pb-2 pt-2 sm:px-6 sm:pb-4 sm:pt-0"
+                    ? "flex min-h-0 flex-1 flex-col px-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] pt-2 sm:px-6 sm:pb-4 sm:pt-0"
                     : "max-h-screen overflow-hidden px-3 py-6 sm:px-6 sm:py-8"
                     }`}
             >

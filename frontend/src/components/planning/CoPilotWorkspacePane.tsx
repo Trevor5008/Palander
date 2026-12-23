@@ -55,16 +55,18 @@ export function CoPilotWorkspacePane({
         ingestError={ingestError}
         onIngestFile={(file) => void ingestSyllabus({ file })}
         onIngestText={(text) => void ingestSyllabus({ text })}
-      />
-      <DiffManifestDrawer
-        key={stagedBatches.length > 0 ? "has-staged" : "empty"}
-        batches={batches}
-        stagedCount={stagedBatches.length}
-        previewingId={previewingId}
-        applyingId={applyingId}
-        onPreview={previewBatch}
-        onApply={applyBatch}
-        onDismiss={dismissBatch}
+        composerAccessory={
+          <DiffManifestDrawer
+            key={stagedBatches.length > 0 ? "has-staged" : "empty"}
+            batches={batches}
+            stagedCount={stagedBatches.length}
+            previewingId={previewingId}
+            applyingId={applyingId}
+            onPreview={previewBatch}
+            onApply={applyBatch}
+            onDismiss={dismissBatch}
+          />
+        }
       />
     </div>
   );
