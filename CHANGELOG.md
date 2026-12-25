@@ -32,6 +32,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **Pal bundled multi-event prompts** ([#64](https://github.com/Trevor5008/Palander/issues/64)): system instructions decompose multi-clause timelines into one staged op per activity; golden eval for retrospective Uber + sleep pair
 - **Pal completed time blocks** ([#63](https://github.com/Trevor5008/Palander/issues/63)): agent context tags tasks as today/overdue/upcoming; Pal may stage `create_event` plus matching `update_task` completion when logging finished work (not for future blocks)
 - **Diff manifest staging order** ([#62](https://github.com/Trevor5008/Palander/issues/62)): staged-only fetch, newest-first list, scroll to top on new proposal; hide applied/dismissed from manifest
 - **Mobile Pal chat composer** ([#60](https://github.com/Trevor5008/Palander/issues/60)): fix collapsed textarea when Pal pane opens from `display:none` (skip zero `scrollHeight`, `ResizeObserver` re-measure, `min-h-9`, 16px input on phones); cap workspace grid to `visualViewport` on phone; `h-dvh` shell; composer footer stretch alignment

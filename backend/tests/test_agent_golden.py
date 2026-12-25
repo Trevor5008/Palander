@@ -40,6 +40,17 @@ def _op_matches_expect(op, spec: dict[str, Any]) -> bool:
     return True
 
 
+def _event_create_titles(batch) -> list[str]:
+    if batch is None:
+        return []
+    titles: list[str] = []
+    for op in batch.operations:
+        if op.entity == "event" and op.op == "CREATE":
+            title = getattr(op.data, "title", "") or ""
+            titles.append(str(title))
+    return titles
+
+
 def _first_task_create_due_at(batch) -> str | None:
     if batch is None:
         return None
@@ -88,6 +99,14 @@ def _assert_expect(
             assert any(_op_matches_expect(op, spec) for op in batch.operations), (
                 f"expected op matching {spec}"
             )
+    if "event_create_count" in expect:
+        assert batch is not None
+        count = sum(1 for op in batch.operations if op.entity == "event" and op.op == "CREATE")
+        assert count == expect["event_create_count"]
+    if "event_title_substrings" in expect:
+        titles = " ".join(_event_create_titles(batch)).lower()
+        for needle in expect["event_title_substrings"]:
+            assert needle.lower() in titles, f"expected title substring {needle!r} in {titles!r}"
 
 
 @pytest.mark.agent_golden
