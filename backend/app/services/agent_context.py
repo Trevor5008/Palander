@@ -21,10 +21,12 @@ from app.schemas.agent_context import (
     DomainRecentLoadSnapshot,
     LatestEnergySnapshot,
     RunwayWindowItem,
+    WorkspaceTaskBucket,
 )
+from app.schemas.task import TaskRead
 from app.services.domain_telemetry import build_domain_activity_list
 from app.services.events_list import list_events_in_range
-from app.services.tasks_list import list_tasks_in_range
+from app.services.tasks_list import list_tasks_in_range, tasks_for_daily_workspace
 
 CANONICAL_DOMAIN_SLUGS = frozenset({"career", "fitness", "finances", "school"})
 MAX_OBJECTIVES = 40
@@ -34,6 +36,67 @@ MAX_WINDOWS = 25
 RUNWAY_DAY_START_HOUR = 7
 RUNWAY_DAY_END_HOUR = 22
 MIN_RUNWAY_MINS = 30
+
+_BUCKET_SORT_ORDER: dict[WorkspaceTaskBucket, int] = {
+    "overdue": 0,
+    "today": 1,
+    "upcoming": 2,
+}
+
+
+def _task_read_to_context_item(
+    task: TaskRead, bucket: WorkspaceTaskBucket
+) -> ContextTaskItem:
+    return ContextTaskItem(
+        id=task.id,
+        name=task.name,
+        planned_for=task.planned_for,
+        due_at=task.due_at,
+        domain_id=task.domain_id,
+        objective_id=task.objective_id,
+        estimated_duration_minutes=task.estimated_duration_minutes,
+        energy_level=task.energy_level,
+        workspace_bucket=bucket,
+    )
+
+
+def _merge_workspace_tasks(
+    today_reads: list[TaskRead],
+    overdue_reads: list[TaskRead],
+    horizon_reads: list[TaskRead],
+) -> list[ContextTaskItem]:
+    """Merge daily today/overdue tasks with horizon tasks (same semantics as Daily workspace)."""
+    today_ids = {t.id for t in today_reads}
+    overdue_ids = {t.id for t in overdue_reads}
+    by_id: dict[int, TaskRead] = {}
+    for task in horizon_reads:
+        by_id[task.id] = task
+    for task in overdue_reads:
+        by_id.setdefault(task.id, task)
+    for task in today_reads:
+        by_id[task.id] = task
+
+    items: list[ContextTaskItem] = []
+    for task_id, task in by_id.items():
+        if task.status != "active":
+            continue
+        if task_id in today_ids:
+            bucket: WorkspaceTaskBucket = "today"
+        elif task_id in overdue_ids:
+            bucket = "overdue"
+        else:
+            bucket = "upcoming"
+        items.append(_task_read_to_context_item(task, bucket))
+
+    items.sort(
+        key=lambda t: (
+            _BUCKET_SORT_ORDER[t.workspace_bucket],
+            t.planned_for,
+            t.due_at,
+            t.id,
+        )
+    )
+    return items
 
 
 def _is_timed_event(start_at: datetime, end_at: datetime) -> bool:
@@ -205,23 +268,11 @@ def assemble_agent_context(
     events_truncated = len(event_items_all) > MAX_EVENTS
     event_items = event_items_all[:MAX_EVENTS]
 
-    task_reads = list_tasks_in_range(db, user_id, today, horizon_end)
-    active_tasks = [t for t in task_reads if t.status == "active"]
-    active_tasks.sort(key=lambda t: (t.planned_for, t.due_at, t.id))
-    tasks_truncated = len(active_tasks) > MAX_TASKS
-    task_items = [
-        ContextTaskItem(
-            id=t.id,
-            name=t.name,
-            planned_for=t.planned_for,
-            due_at=t.due_at,
-            domain_id=t.domain_id,
-            objective_id=t.objective_id,
-            estimated_duration_minutes=t.estimated_duration_minutes,
-            energy_level=t.energy_level,
-        )
-        for t in active_tasks[:MAX_TASKS]
-    ]
+    horizon_task_reads = list_tasks_in_range(db, user_id, today, horizon_end)
+    today_reads, overdue_reads, _ = tasks_for_daily_workspace(db, user_id, today)
+    merged_tasks = _merge_workspace_tasks(today_reads, overdue_reads, horizon_task_reads)
+    tasks_truncated = len(merged_tasks) > MAX_TASKS
+    task_items = merged_tasks[:MAX_TASKS]
 
     energy_row = (
         db.query(EnergyLog)
