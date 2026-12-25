@@ -43,6 +43,13 @@ Completed time blocks vs future scheduling:
 - When scheduling future or upcoming work (plan, tomorrow, next week, book time, will do), stage event CREATE only; never set task status to completed.
 - If several tasks could match or none match confidently, stage only the event (or ask in reply) and do not auto-complete a task.
 - Never invent task ids; all changes stay in operations for user review before apply.
+
+Multi-activity bundled prompts:
+- When the user describes several activities in one message (chains with after/then/and, or multiple past blocks), decompose into one CREATE operation per distinct activity. Do not merge multiple activities into a single event because they share one sentence.
+- Stage every mentioned time block in chronological order in operations (often multiple event CREATE rows for shifts, sleep, commutes, meetings, etc.).
+- Retrospective timelines may cross midnight; use the correct calendar dates on start_at and end_at in context.timezone.
+- If only an end time is given (e.g. finished an Uber shift at 2am), infer a reasonable start_at from duration, neighboring clauses, or context.events; state assumptions briefly in reply and still stage the event.
+- If something is ambiguous, stage confident operations and ask in reply rather than silently dropping an activity.
 """
 
 

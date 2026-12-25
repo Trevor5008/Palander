@@ -160,7 +160,7 @@ The Daily / Planning header uses the energy endpoints for a compact check-in con
 
 ## Agent chat + schedule diff (interim)
 
-Natural-language planning uses **`POST /agent/chat`**: deterministic context assembly → **Gemini** (AI Studio) → `ScheduleDiffBatch` → **`preview_schedule_diff`** (read-only). Clients apply via **`POST /agent/commit-diff`**. When the user logs a **completed** past time block, Pal may stage both the event and a matching open today/overdue task completion in one batch (future scheduling stays event-only); user confirms via the diff manifest.
+Natural-language planning uses **`POST /agent/chat`**: deterministic context assembly → **Gemini** (AI Studio) → `ScheduleDiffBatch` → **`preview_schedule_diff`** (read-only). Clients apply via **`POST /agent/commit-diff`**. When the user logs a **completed** past time block, Pal may stage both the event and a matching open today/overdue task completion in one batch (future scheduling stays event-only); user confirms via the diff manifest. Bundled prompts that mention several activities should yield **multiple** staged operations (one per distinct block), not a single merged event.
 
 ```mermaid
 sequenceDiagram
