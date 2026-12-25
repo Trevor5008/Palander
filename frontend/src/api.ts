@@ -424,7 +424,9 @@ export async function commitScheduleDiff(
 }
 
 export async function fetchStagedBatches(): Promise<StagedDiffBatchRead[]> {
-  const data = await request<{ items: StagedDiffBatchRead[] }>("/agent/batches");
+  const data = await request<{ items: StagedDiffBatchRead[] }>(
+    "/agent/batches?status=staged",
+  );
   return data.items;
 }
 

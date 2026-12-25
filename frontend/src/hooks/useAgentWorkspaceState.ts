@@ -10,6 +10,7 @@ import {
 } from "../api";
 import type { ChatMessage } from "../types/agentDiff";
 import type { ChatTurn, StagedBatch, StagedDiffBatchRead } from "../types/scheduleDiff";
+import { activeStagedBatches } from "../utils/diffManifest";
 
 function newId(): string {
   return `${Date.now()}-${Math.random().toString(36).slice(2, 9)}`;
@@ -86,10 +87,7 @@ export function useAgentWorkspaceState(options: UseAgentWorkspaceStateOptions = 
     return () => window.clearInterval(id);
   }, [refreshStagedBatches]);
 
-  const stagedBatches = useMemo(
-    () => batches.filter((b) => b.status === "staged"),
-    [batches],
-  );
+  const stagedBatches = useMemo(() => activeStagedBatches(batches), [batches]);
 
   const buildHistory = useCallback((dropTrailing = 0): ChatTurn[] => {
     return messages
@@ -180,7 +178,6 @@ export function useAgentWorkspaceState(options: UseAgentWorkspaceStateOptions = 
               );
             }
             return [
-              ...prev,
               {
                 id,
                 status: "staged",
@@ -189,6 +186,7 @@ export function useAgentWorkspaceState(options: UseAgentWorkspaceStateOptions = 
                 sourceReply: response.reply,
                 createdAt: new Date().toISOString(),
               },
+              ...prev,
             ];
           });
         }
