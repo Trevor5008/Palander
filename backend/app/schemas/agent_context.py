@@ -5,6 +5,7 @@ from typing import Any, Literal
 from pydantic import BaseModel, Field
 
 EnergyBand = Literal["low", "medium", "high"]
+WorkspaceTaskBucket = Literal["today", "overdue", "upcoming"]
 
 
 class ContextDomainItem(BaseModel):
@@ -42,6 +43,7 @@ class ContextTaskItem(BaseModel):
     objective_id: int | None = None
     estimated_duration_minutes: int | None = None
     energy_level: str | None = None
+    workspace_bucket: WorkspaceTaskBucket
 
 
 class LatestEnergySnapshot(BaseModel):

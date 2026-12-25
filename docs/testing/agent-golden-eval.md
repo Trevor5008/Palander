@@ -38,7 +38,7 @@ Regression tests for Pal’s JSON response shape: conversational `reply` plus `o
 
 For invalid JSON strings, use `"raw_text": "..."` instead of `model_response`.
 
-2. Supported `expect` keys: `parse_errors_empty`, `parse_errors_nonempty`, `batch_null`, `operation_count`, `first_operation` (`entity`, `op`), `first_task_due_at`, `reply_contains`, `reply_min_length`, `error_contains`.
+2. Supported `expect` keys: `parse_errors_empty`, `parse_errors_nonempty`, `batch_null`, `operation_count`, `first_operation` (`entity`, `op`), `first_task_due_at`, `reply_contains`, `reply_min_length`, `error_contains`, `includes_operations` (list of `{entity, op, task_status?}` for multi-op cases such as `019_completed_block_task_complete`, `020_future_block_event_only`).
 
 3. Mark is optional (`@pytest.mark.agent_golden`); discovery is automatic via filename glob.
 

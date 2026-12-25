@@ -1,0 +1,40 @@
+{
+  "id": "completed_block_task_complete",
+  "model_response": {
+    "reply": "Logged your DSA practice block and marked the matching task complete.",
+    "operations": [
+      {
+        "entity": "event",
+        "op": "CREATE",
+        "client_ref": "ev-dsa-done",
+        "data": {
+          "title": "DSA practice",
+          "start_at": "2026-10-15T08:00:00",
+          "end_at": "2026-10-15T09:00:00",
+          "domain_id": 1,
+          "is_recurring": false,
+          "rrule": null,
+          "timezone": null,
+          "recurrence_until": null,
+          "buffer_before_mins": 0,
+          "buffer_after_mins": 0,
+          "objective_ids": []
+        }
+      },
+      {
+        "entity": "task",
+        "op": "UPDATE",
+        "id": 12,
+        "data": { "status": "completed" }
+      }
+    ]
+  },
+  "expect": {
+    "parse_errors_empty": true,
+    "operation_count": 2,
+    "includes_operations": [
+      { "entity": "event", "op": "CREATE" },
+      { "entity": "task", "op": "UPDATE", "task_status": "completed" }
+    ]
+  }
+}

@@ -1,0 +1,32 @@
+{
+  "id": "future_block_event_only",
+  "model_response": {
+    "reply": "Scheduled your gym block for tomorrow morning.",
+    "operations": [
+      {
+        "entity": "event",
+        "op": "CREATE",
+        "client_ref": "ev-gym",
+        "data": {
+          "title": "Gym session",
+          "start_at": "2026-10-16T07:00:00",
+          "end_at": "2026-10-16T08:00:00",
+          "domain_id": 1,
+          "is_recurring": false,
+          "rrule": null,
+          "timezone": null,
+          "recurrence_until": null,
+          "buffer_before_mins": 0,
+          "buffer_after_mins": 0,
+          "objective_ids": []
+        }
+      }
+    ]
+  },
+  "expect": {
+    "parse_errors_empty": true,
+    "operation_count": 1,
+    "first_operation": { "entity": "event", "op": "CREATE" },
+    "includes_operations": [{ "entity": "event", "op": "CREATE" }]
+  }
+}

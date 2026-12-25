@@ -28,6 +28,18 @@ def _parse_fixture(case: dict[str, Any]) -> tuple[str, Any, list[str]]:
     return parse_agent_model_payload(case["model_response"])
 
 
+def _op_matches_expect(op, spec: dict[str, Any]) -> bool:
+    if op.entity != spec["entity"] or op.op != spec["op"]:
+        return False
+    if "task_status" in spec:
+        if op.entity != "task" or op.op != "UPDATE":
+            return False
+        data = getattr(op, "data", None)
+        status = getattr(data, "status", None) if data is not None else None
+        return status == spec["task_status"]
+    return True
+
+
 def _first_task_create_due_at(batch) -> str | None:
     if batch is None:
         return None
@@ -70,6 +82,12 @@ def _assert_expect(
     if "error_contains" in expect:
         joined = " ".join(errors)
         assert expect["error_contains"] in joined
+    if "includes_operations" in expect:
+        assert batch is not None
+        for spec in expect["includes_operations"]:
+            assert any(_op_matches_expect(op, spec) for op in batch.operations), (
+                f"expected op matching {spec}"
+            )
 
 
 @pytest.mark.agent_golden
