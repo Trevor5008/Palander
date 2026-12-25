@@ -1,11 +1,12 @@
 import { Disclosure, DisclosureButton, DisclosurePanel } from "@headlessui/react";
 import { ChevronUpIcon } from "@heroicons/react/24/outline";
+import { useEffect, useRef } from "react";
 import type { StagedBatch } from "../../types/scheduleDiff";
 import { batchTitle, fieldDiffLines } from "../../utils/scheduleDiffDisplay";
+import { sortStagedBatchesNewestFirst } from "../../utils/diffManifest";
 
 type DiffManifestDrawerProps = {
-  batches: StagedBatch[];
-  stagedCount: number;
+  stagedBatches: StagedBatch[];
   previewingId: string | null;
   applyingId: string | null;
   onPreview: (id: string) => void;
@@ -14,22 +15,26 @@ type DiffManifestDrawerProps = {
 };
 
 export function DiffManifestDrawer({
-  batches,
-  stagedCount,
+  stagedBatches,
   previewingId,
   applyingId,
   onPreview,
   onApply,
   onDismiss,
 }: DiffManifestDrawerProps) {
-  const visible = batches.filter((b) => b.status !== "dismissed");
+  const scrollRef = useRef<HTMLDivElement>(null);
+  const topBatchId = stagedBatches[0]?.id;
+  const stagedCount = stagedBatches.length;
+
+  useEffect(() => {
+    if (!topBatchId || !scrollRef.current) return;
+    scrollRef.current.scrollTop = 0;
+  }, [topBatchId]);
+
+  const ordered = sortStagedBatchesNewestFirst(stagedBatches);
 
   return (
-    <Disclosure
-      as="div"
-      className="shrink-0 bg-surface"
-      defaultOpen={stagedCount > 0}
-    >
+    <Disclosure as="div" className="shrink-0 bg-surface" defaultOpen={stagedCount > 0}>
       {({ open }) => (
         <>
           <DisclosureButton className="flex w-full items-center justify-between px-4 py-3 text-left hover:bg-bg/50">
@@ -46,16 +51,18 @@ export function DiffManifestDrawer({
               aria-hidden
             />
           </DisclosureButton>
-          <DisclosurePanel className="max-h-56 overflow-y-auto border-t border-border px-4 pb-4 pt-2">
-            {visible.length === 0 ? (
+          <DisclosurePanel
+            ref={scrollRef}
+            className="max-h-56 overflow-y-auto border-t border-border px-4 pb-4 pt-2"
+          >
+            {ordered.length === 0 ? (
               <p className="text-sm text-text-muted">
                 Agent proposals will appear here for review before applying.
               </p>
             ) : (
               <ul className="space-y-3">
-                {visible.map((batch) => {
-                  const canApply =
-                    batch.status === "staged" && batch.preview?.valid === true;
+                {ordered.map((batch) => {
+                  const canApply = batch.preview?.valid === true;
                   const previewBusy = previewingId === batch.id;
                   const applyBusy = applyingId === batch.id;
                   return (
@@ -106,7 +113,7 @@ export function DiffManifestDrawer({
                               ))}
                             </ul>
                           )}
-                          {!batch.preview && batch.status === "staged" && (
+                          {!batch.preview && (
                             <p className="mt-1 text-xs text-text-muted">
                               Run Preview to validate before applying.
                             </p>
@@ -116,37 +123,32 @@ export function DiffManifestDrawer({
                             {batch.preview && !batch.preview.valid ? " · invalid" : ""}
                           </p>
                         </div>
-                        {batch.status === "staged" && (
-                          <div className="flex shrink-0 flex-wrap gap-2">
-                            <button
-                              type="button"
-                              disabled={previewBusy || applyBusy}
-                              onClick={() => void onPreview(batch.id)}
-                              className="rounded border border-border px-2 py-1 text-xs text-text-muted hover:bg-surface disabled:opacity-50"
-                            >
-                              {previewBusy ? "…" : "Preview"}
-                            </button>
-                            <button
-                              type="button"
-                              disabled={!canApply || previewBusy || applyBusy}
-                              onClick={() => void onApply(batch.id)}
-                              className="btn-chrome rounded border border-today/60 px-2 py-1 text-xs text-today hover:bg-today/10 disabled:opacity-50"
-                            >
-                              {applyBusy ? "…" : "Apply"}
-                            </button>
-                            <button
-                              type="button"
-                              disabled={previewBusy || applyBusy}
-                              onClick={() => onDismiss(batch.id)}
-                              className="rounded border border-border px-2 py-1 text-xs text-text-muted hover:bg-surface"
-                            >
-                              Dismiss
-                            </button>
-                          </div>
-                        )}
-                        {batch.status === "applied" && (
-                          <span className="text-xs text-today">Committed</span>
-                        )}
+                        <div className="flex shrink-0 flex-wrap gap-2">
+                          <button
+                            type="button"
+                            disabled={previewBusy || applyBusy}
+                            onClick={() => void onPreview(batch.id)}
+                            className="rounded border border-border px-2 py-1 text-xs text-text-muted hover:bg-surface disabled:opacity-50"
+                          >
+                            {previewBusy ? "…" : "Preview"}
+                          </button>
+                          <button
+                            type="button"
+                            disabled={!canApply || previewBusy || applyBusy}
+                            onClick={() => void onApply(batch.id)}
+                            className="btn-chrome rounded border border-today/60 px-2 py-1 text-xs text-today hover:bg-today/10 disabled:opacity-50"
+                          >
+                            {applyBusy ? "…" : "Apply"}
+                          </button>
+                          <button
+                            type="button"
+                            disabled={previewBusy || applyBusy}
+                            onClick={() => onDismiss(batch.id)}
+                            className="rounded border border-border px-2 py-1 text-xs text-text-muted hover:bg-surface"
+                          >
+                            Dismiss
+                          </button>
+                        </div>
                       </div>
                     </li>
                   );

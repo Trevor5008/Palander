@@ -10,7 +10,6 @@ type CoPilotWorkspacePaneProps = Pick<
   | "sendMessage"
   | "failedText"
   | "retryLast"
-  | "batches"
   | "stagedBatches"
   | "previewingId"
   | "applyingId"
@@ -30,7 +29,6 @@ export function CoPilotWorkspacePane({
   sendMessage,
   failedText,
   retryLast,
-  batches,
   stagedBatches,
   previewingId,
   applyingId,
@@ -57,9 +55,7 @@ export function CoPilotWorkspacePane({
         onIngestText={(text) => void ingestSyllabus({ text })}
         composerAccessory={
           <DiffManifestDrawer
-            key={stagedBatches.length > 0 ? "has-staged" : "empty"}
-            batches={batches}
-            stagedCount={stagedBatches.length}
+            stagedBatches={stagedBatches}
             previewingId={previewingId}
             applyingId={applyingId}
             onPreview={previewBatch}
