@@ -159,12 +159,31 @@ body {
   }
 }
 
+@keyframes mic-pulse {
+  0%,
+  100% {
+    box-shadow: 0 0 0 0 color-mix(in oklab, var(--color-today) 35%, transparent);
+  }
+  50% {
+    box-shadow: 0 0 0 4px color-mix(in oklab, var(--color-today) 12%, transparent);
+  }
+}
+
+.animate-mic-pulse {
+  animation: mic-pulse 1.8s ease-in-out infinite;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .animate-copilot-dot,
-  .animate-spin {
+  .animate-spin,
+  .animate-mic-pulse {
     animation-duration: 2.4s;
   }
   .animate-copilot-dot {
     transform: none !important;
+  }
+  .animate-mic-pulse {
+    animation: none;
+    box-shadow: 0 0 0 2px color-mix(in oklab, var(--color-today) 25%, transparent);
   }
 }

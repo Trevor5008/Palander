@@ -8,7 +8,13 @@ import {
   type ReactNode,
 } from "react";
 import { useIsPhone } from "../../hooks/useMediaQuery";
-import { ArrowPathIcon, PaperAirplaneIcon, PaperClipIcon } from "@heroicons/react/24/outline";
+import { useSpeechRecognition } from "../../hooks/useSpeechRecognition";
+import {
+  ArrowPathIcon,
+  MicrophoneIcon,
+  PaperAirplaneIcon,
+  PaperClipIcon,
+} from "@heroicons/react/24/outline";
 import type { ChatMessage } from "../../types/agentDiff";
 
 type CoPilotPanelProps = {
@@ -53,7 +59,20 @@ export function CoPilotPanel({
   const endRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLTextAreaElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const draftRef = useRef(draft);
+  draftRef.current = draft;
   const hasConversation = messages.some((m) => m.role === "user");
+
+  const {
+    supported: voiceSupported,
+    listening: voiceListening,
+    error: voiceError,
+    toggle: toggleVoice,
+    stop: stopVoice,
+  } = useSpeechRecognition({
+    onTranscript: setDraft,
+    getDictationBase: () => draftRef.current,
+  });
 
   useEffect(() => {
     endRef.current?.scrollIntoView({ behavior: "smooth", block: "end" });
@@ -98,6 +117,7 @@ export function CoPilotPanel({
 
   function submit(text: string) {
     if (!text.trim() || sending) return;
+    stopVoice();
     onSend(text);
     setDraft("");
   }
@@ -245,6 +265,11 @@ export function CoPilotPanel({
           Paste syllabus
         </button>
       </div>
+      {voiceError && (
+        <p className="mb-2 text-xs text-danger" role="alert">
+          {voiceError}
+        </p>
+      )}
       <div className="flex items-center gap-2">
         <label htmlFor="copilot-input" className="sr-only">
           Message Pal
@@ -260,6 +285,22 @@ export function CoPilotPanel({
           enterKeyHint="send"
           className="min-h-9 min-w-0 flex-1 resize-none rounded-md border border-border bg-bg px-3 py-2 text-base leading-5 focus:border-today/60 focus:outline-none sm:text-sm"
         />
+        {voiceSupported ? (
+          <button
+            type="button"
+            disabled={sending || ingesting}
+            onClick={toggleVoice}
+            aria-label={voiceListening ? "Stop voice input" : "Start voice input"}
+            aria-pressed={voiceListening}
+            className={`btn-chrome inline-flex h-9 shrink-0 items-center justify-center rounded-md border px-2 disabled:opacity-50 ${
+              voiceListening
+                ? "animate-mic-pulse border-today/60 bg-today/10 text-today"
+                : "border-border text-text-muted hover:bg-bg"
+            }`}
+          >
+            <MicrophoneIcon className="size-4" aria-hidden />
+          </button>
+        ) : null}
         <button
           type="button"
           disabled={ingesting}

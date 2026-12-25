@@ -9,6 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **Pal voice prompting** ([#58](https://github.com/Trevor5008/Palander/issues/58)): toggle mic in Planning composer (Web Speech API) with live transcript into draft, permission/error fallback, and Vitest coverage
 - **VPS HTTPS deployment (Caddy + prod Compose)** ([#57](https://github.com/Trevor5008/Palander/issues/57)): `deploy/Caddyfile`, `deploy/compose.prod.yml`, `prod` profile (Caddy 80/443 → `web`, no public `:8000`/`:8080`), API cookie/CORS env from `docker-compose.env`; [`docs/deploy-vps.md`](docs/deploy-vps.md)
 - **Hermes ↔ Palander API + MCP** ([#35](https://github.com/Trevor5008/Palander/issues/35)): optional `PALANDER_SERVICE_TOKEN` + `PALANDER_SERVICE_USER_ID` with `X-API-Key` auth; `GET /agent/context`; persisted `staged_diff_batches` with `GET/POST/PATCH /agent/batches` (Pal chat + Hermes stage into diff manifest); stdio MCP server under [`mcp/palander/`](mcp/palander/)
 - **Daily view declutter** ([#50](https://github.com/Trevor5008/Palander/issues/50)): ALL DAY band shows active unscheduled untimed tasks only (optional reveal of completed/event-linked); collapsible execution-pane sections with session-persisted state; objective activity `planned_task_count` includes same-day completed tasks
