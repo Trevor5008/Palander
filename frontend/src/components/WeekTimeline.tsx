@@ -5,6 +5,7 @@ import { getDomainClassesById } from "../constants/domainColors";
 import {
   HOUR_ROW_HEIGHT_CLASS,
   HOUR_SLOTS,
+  TIMED_BLOCK_ROW_FRACTION,
   TIMELINE_TOP_PADDING_PX,
   TIMELINE_VIEWPORT_HEIGHT,
 } from "../constants/time";
@@ -15,6 +16,12 @@ import { partitionTasksForDay } from "../utils/taskTiming";
 import { getEventsForDay } from "../utils/eventSegments";
 import { eventOccurrenceKey } from "../utils/recurrence";
 import { addDays, formatShortMonthDay, isSameDay } from "../utils/date";
+import {
+  buildLaneItemsForDay,
+  getLaneLayout,
+  laneHorizontalStyle,
+  layoutTimedLanes,
+} from "../utils/eventLaneLayout";
 import {
   getEventBlockStyle,
   getTimeOffsetPx,
@@ -196,6 +203,9 @@ export function WeekTimeline({
                 const dayEvents = getEventsForDay(events, day);
                 const { timed } = partitionEvents(dayEvents);
                 const { timedTasks } = partitionTasksForDay(tasks, day);
+                const laneByKey = layoutTimedLanes(
+                  buildLaneItemsForDay(timed, timedTasks, day),
+                );
 
                 // Render a day column for each day in the week
                 return (
@@ -218,14 +228,19 @@ export function WeekTimeline({
                       const blockStyle = getEventBlockStyle(event, rowHeight, day);
                       if (!blockStyle) return null;
                       const { top, height } = blockStyle;
+                      const eventKey = eventOccurrenceKey(event);
+                      const lane = getLaneLayout(laneByKey, eventKey);
+                      const laneStyle = laneHorizontalStyle(lane.column, lane.columnCount, "week");
                       const colors = getDomainClassesById(event.domain_id, domains);
                       return (
                         <button
-                          key={`${eventOccurrenceKey(event)}-${day.toISOString()}`}
+                          key={`${eventKey}-${day.toISOString()}`}
                           type="button"
                           onClick={() => onEditEvent(event)}
-                          className={`absolute left-0.5 right-0.5 z-10 overflow-hidden text-left ${colors.block}`}
-                          style={{ top, height }}
+                          data-lane-column={lane.column}
+                          data-lane-count={lane.columnCount}
+                          className={`absolute z-10 overflow-hidden text-left ${colors.block}`}
+                          style={{ top, height, left: laneStyle.left, width: laneStyle.width }}
                         >
                           <span className="line-clamp-3 font-medium">{event.title}</span>
                         </button>
@@ -241,14 +256,24 @@ export function WeekTimeline({
                         due.getMinutes(),
                         rowHeight,
                       );
+                      const taskKey = `${task.id}-${task.occurrence_date ?? task.planned_for}`;
+                      const lane = getLaneLayout(laneByKey, taskKey);
+                      const laneStyle = laneHorizontalStyle(lane.column, lane.columnCount, "week");
                       const colors = getDomainClassesById(task.domain_id, domains);
                       return (
                         <button
-                          key={task.id}
+                          key={taskKey}
                           type="button"
                           onClick={() => onEditTask(task)}
-                          className={`absolute left-0.5 right-0.5 z-10 text-left ${colors.chip}`}
-                          style={{ top, height: rowHeight * 0.35 }}
+                          data-lane-column={lane.column}
+                          data-lane-count={lane.columnCount}
+                          className={`absolute z-10 overflow-hidden text-left ${colors.chip}`}
+                          style={{
+                            top,
+                            height: rowHeight * TIMED_BLOCK_ROW_FRACTION,
+                            left: laneStyle.left,
+                            width: laneStyle.width,
+                          }}
                         >
                           {task.name}
                         </button>

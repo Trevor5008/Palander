@@ -33,6 +33,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **Timeline overlapping events** ([#73](https://github.com/Trevor5008/Palander/issues/73)): concurrent timed events and tasks render in side-by-side lanes on day/week views (all blocks stay clickable); taller hour rows (`VISIBLE_HOUR_COUNT` 12)
 - **Pal bundled multi-event prompts** ([#64](https://github.com/Trevor5008/Palander/issues/64)): system instructions decompose multi-clause timelines into one staged op per activity; golden eval for retrospective Uber + sleep pair
 - **Pal completed time blocks** ([#63](https://github.com/Trevor5008/Palander/issues/63)): agent context tags tasks as today/overdue/upcoming; Pal may stage `create_event` plus matching `update_task` completion when logging finished work (not for future blocks)
 - **Diff manifest staging order** ([#62](https://github.com/Trevor5008/Palander/issues/62)): staged-only fetch, newest-first list, scroll to top on new proposal; hide applied/dismissed from manifest

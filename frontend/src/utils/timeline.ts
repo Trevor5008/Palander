@@ -2,6 +2,8 @@ import type { EventRead } from "../types/api";
 import {
   getAnchoredTimeScrollTop,
   getTimeOffsetPx,
+  TIMED_BLOCK_MIN_DURATION_MS,
+  TIMED_BLOCK_ROW_FRACTION,
   TIMELINE_TOP_PADDING_PX,
 } from "../constants/time";
 import { getTimedSegmentBounds } from "./eventSegments";
@@ -40,9 +42,12 @@ export function getEventBlockStyle(
   }
 
   const top = getTimeOffsetPx(start.getHours(), start.getMinutes(), rowHeight);
-  const durationMs = Math.max(end.getTime() - start.getTime(), 15 * 60 * 1000);
+  const durationMs = Math.max(
+    end.getTime() - start.getTime(),
+    TIMED_BLOCK_MIN_DURATION_MS,
+  );
   const height = (durationMs / (1000 * 60 * 60)) * rowHeight;
-  return { top, height: Math.max(height, rowHeight * 0.35) };
+  return { top, height: Math.max(height, rowHeight * TIMED_BLOCK_ROW_FRACTION) };
 }
 
 export { getTimeOffsetPx, TIMELINE_TOP_PADDING_PX };

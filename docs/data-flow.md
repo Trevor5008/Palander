@@ -150,6 +150,22 @@ sequenceDiagram
 | `/weekly` | Week timeline |
 | `/monthly` | Month grid + schedule import |
 
+## Day and week timelines (UI)
+
+Timed **events** and **tasks** on [`DayTimeline`](../frontend/src/components/DayTimeline.tsx) and [`WeekTimeline`](../frontend/src/components/WeekTimeline.tsx) share one vertical hour grid. Positioning is client-side only (no extra API fields).
+
+| Concern | Implementation |
+|---------|----------------|
+| Hour row height | [`frontend/src/constants/time.ts`](../frontend/src/constants/time.ts) — `VISIBLE_HOUR_COUNT` (12 visible hours in the scroll viewport), static Tailwind `HOUR_ROW_HEIGHT_CLASS`, `TIMELINE_VIEWPORT_HEIGHT` |
+| Block `top` / `height` | [`frontend/src/utils/timeline.ts`](../frontend/src/utils/timeline.ts) — `getEventBlockStyle`, `measureRowHeight` from `[data-hour]` rows |
+| Overlapping intervals | [`frontend/src/utils/eventLaneLayout.ts`](../frontend/src/utils/eventLaneLayout.ts) — greedy columns + overlap clusters; `laneHorizontalStyle` for day vs week column width |
+| Min block size / lane math | `TIMED_BLOCK_ROW_FRACTION` (0.4 of one hour row) and `TIMED_BLOCK_MIN_DURATION_MS` (24 minutes) so lane collision matches painted height |
+| All-day band | Untimed tasks (`due_at` local `00:00` or `23:59`) and all-day events use the band above the grid, not lanes |
+
+Concurrent events at the same time (e.g. two 4:00 PM classes) render in **side-by-side lanes** so each block remains clickable to open the edit modal. This is separate from **`collision_warnings`** on agent diff preview (warn-only backend check when *staging* new times).
+
+**Tests:** [`frontend/src/utils/eventLaneLayout.test.ts`](../frontend/src/utils/eventLaneLayout.test.ts), [`frontend/src/components/DayTimeline.test.tsx`](../frontend/src/components/DayTimeline.test.tsx).
+
 ## Energy check-in and domain telemetry
 
 - **`POST /energy-logs`** — body `{ tier: "low"|"medium"|"high", tags?: string[] }`; appends a row to `energy_logs`.
@@ -197,7 +213,7 @@ Direct tooling (no LLM) can still call diff endpoints. Pal and syllabus tooling 
 
 **Syllabus retrieval (#30):** Chunks use pgvector on Postgres (JSON embeddings in SQLite tests). `preview_schedule_diff` adds **collision_warnings** when proposed event times overlap existing timed events (warn-only).
 
-**Daily UI (`/`):** Same Pal workspace as Planning (chat + diff manifest) sits beside daily execution; untimed tasks (`due_at` at local `00:00` or `23:59`) render in the all-day row instead of the hourly grid (`WeekTimeline` / `DayTimeline`).
+**Daily UI (`/`):** Same Pal workspace as Planning (chat + diff manifest) sits beside daily execution; see [Day and week timelines (UI)](#day-and-week-timelines-ui) for the hourly grid and overlap lanes.
 
 **Planning UI (`/planning`):** Pal calls **`POST /agent/chat`** (conversation + staged batch), **`POST /agent/preview-diff`** (re-validate), and **`POST /agent/commit-diff`** (apply). The diff manifest shows per-operation field summaries from the preview payload; the Live Objectives board reloads after a successful commit.
 
