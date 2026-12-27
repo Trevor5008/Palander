@@ -213,7 +213,7 @@ Direct tooling (no LLM) can still call diff endpoints. Pal and syllabus tooling 
 
 **Syllabus retrieval (#30):** Chunks use pgvector on Postgres (JSON embeddings in SQLite tests). `preview_schedule_diff` adds **collision_warnings** when proposed event times overlap existing timed events (warn-only).
 
-**Daily UI (`/`):** Same Pal workspace as Planning (chat + diff manifest) sits beside daily execution; see [Day and week timelines (UI)](#day-and-week-timelines-ui) for the hourly grid and overlap lanes.
+**Daily UI (`/`):** Schedule column plus a right workspace: on **desktop (`lg+`)**, **Daily execution** and **Pal** are separate tabs (one full-height pane at a time; Pal chat + diff manifest). On **phone**, top tabs remain **Schedule | Tasks | Pal**. Staged batches show a count on the Pal tab and an **Open Pal** shortcut on the execution pane. See [Day and week timelines (UI)](#day-and-week-timelines-ui) for the hourly grid and overlap lanes.
 
 **Planning UI (`/planning`):** Pal calls **`POST /agent/chat`** (conversation + staged batch), **`POST /agent/preview-diff`** (re-validate), and **`POST /agent/commit-diff`** (apply). The diff manifest shows per-operation field summaries from the preview payload; the Live Objectives board reloads after a successful commit.
 
