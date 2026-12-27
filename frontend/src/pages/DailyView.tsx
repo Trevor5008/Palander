@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useRef, useState } from "react";
+import { useCallback, useMemo, useRef, useState, type ReactNode } from "react";
 import { useHeightToVisualViewportBottom } from "../hooks/useHeightToVisualViewportBottom";
 import { useIsPhone } from "../hooks/useMediaQuery";
 import { AllDayRow } from "../components/AllDayRow";
@@ -22,10 +22,31 @@ import { getEventsForDay } from "../utils/eventSegments";
 import { allDayBandExcludedTasks, partitionTasksForDay } from "../utils/taskTiming";
 
 type DailyMobilePane = "schedule" | "tasks" | "copilot";
+type DesktopRightPane = "execution" | "pal";
+
+function palTabBadge(sending: boolean, stagedCount: number): ReactNode | undefined {
+  if (sending) {
+    return (
+      <span className="size-1.5 animate-pulse rounded-full bg-today">
+        <span className="sr-only">(thinking)</span>
+      </span>
+    );
+  }
+  if (stagedCount > 0) {
+    return (
+      <span className="rounded-full bg-today/15 px-1.5 text-[11px] text-today">
+        {stagedCount}
+        <span className="sr-only"> staged</span>
+      </span>
+    );
+  }
+  return undefined;
+}
 
 export function DailyView() {
   const { selectedDate, setSelectedDate } = useSelectedDateParam();
   const [mobilePane, setMobilePane] = useState<DailyMobilePane>("tasks");
+  const [desktopRightPane, setDesktopRightPane] = useState<DesktopRightPane>("execution");
   const noteDateIso = useMemo(() => formatDateForInput(selectedDate), [selectedDate]);
   const domains = useDomains();
   const { objectives } = useObjectives();
@@ -83,29 +104,29 @@ export function DailyView() {
   });
 
   const stagedCount = agent.stagedBatches.length;
+  const palBadge = palTabBadge(agent.sending, stagedCount);
   const mobileTabs: PaneTab<DailyMobilePane>[] = [
     { id: "schedule", label: "Schedule" },
     { id: "tasks", label: "Tasks" },
-    {
-      id: "copilot",
-      label: "Pal",
-      badge: agent.sending ? (
-        <span className="size-1.5 animate-pulse rounded-full bg-today">
-          <span className="sr-only">(thinking)</span>
-        </span>
-      ) : stagedCount > 0 ? (
-        <span className="rounded-full bg-today/15 px-1.5 text-[11px] text-today">
-          {stagedCount}
-          <span className="sr-only"> staged</span>
-        </span>
-      ) : undefined,
-    },
+    { id: "copilot", label: "Pal", badge: palBadge },
   ];
 
-  const paneVisibility = (pane: DailyMobilePane) =>
-    mobilePane === pane ? "flex lg:flex" : "hidden lg:flex";
+  const desktopRightTabs: PaneTab<DesktopRightPane>[] = [
+    { id: "execution", label: "Daily execution" },
+    { id: "pal", label: "Pal", badge: palBadge },
+  ];
 
   const isPhone = useIsPhone();
+
+  const showExecution =
+    (isPhone && mobilePane === "tasks") || (!isPhone && desktopRightPane === "execution");
+  const showPal =
+    (isPhone && mobilePane === "copilot") || (!isPhone && desktopRightPane === "pal");
+
+  const openPal = useCallback(() => {
+    if (isPhone) setMobilePane("copilot");
+    else setDesktopRightPane("pal");
+  }, [isPhone]);
   const workspaceGridRef = useRef<HTMLDivElement>(null);
   const workspaceGridHeight = useHeightToVisualViewportBottom(workspaceGridRef, isPhone);
 
@@ -141,7 +162,9 @@ export function DailyView() {
         }
       >
         <div
-          className={`${paneVisibility("schedule")} min-h-0 min-w-0 flex-col overflow-y-auto lg:overflow-hidden`}
+          className={`${
+            mobilePane === "schedule" ? "flex lg:flex" : "hidden lg:flex"
+          } min-h-0 min-w-0 flex-col overflow-y-auto lg:overflow-hidden`}
         >
           <AllDayRow
             events={allDayEvents}
@@ -166,12 +189,35 @@ export function DailyView() {
         <div
           className={`${mobilePane === "schedule" ? "hidden" : "flex"} min-h-0 flex-1 flex-col overflow-hidden lg:flex lg:border-l lg:border-border`}
         >
+          <PaneTabs
+            tabs={desktopRightTabs}
+            value={desktopRightPane}
+            onChange={setDesktopRightPane}
+            ariaLabel="Daily execution and Pal"
+            className="mx-2 mt-2 shrink-0 hidden lg:flex"
+          />
+
           <div
-            className={`${paneVisibility("tasks")} min-h-0 flex-1 flex-col overflow-hidden lg:border-b lg:border-border`}
+            data-daily-pane="execution"
+            className={`${showExecution ? "flex" : "hidden"} min-h-0 min-w-0 flex-1 flex-col overflow-hidden`}
           >
-            <div className="shrink-0 border-b border-border px-4 py-2">
+            <div className="shrink-0 border-b border-border px-4 py-2 lg:hidden">
               <h2 className="text-base text-text">Daily execution</h2>
             </div>
+            {stagedCount > 0 && showExecution ? (
+              <div className="flex shrink-0 items-center justify-between gap-2 border-b border-border bg-bg/50 px-4 py-2">
+                <p className="text-xs text-text-muted">
+                  {stagedCount} staged proposal{stagedCount === 1 ? "" : "s"} in Pal
+                </p>
+                <button
+                  type="button"
+                  onClick={openPal}
+                  className="shrink-0 rounded border border-today/50 px-2 py-1 text-xs text-today hover:bg-today/10"
+                >
+                  Open Pal
+                </button>
+              </div>
+            ) : null}
             <div className="min-h-0 flex-1">
               <DailyExecutionPane
                 workspace={workspace.data}
@@ -185,8 +231,10 @@ export function DailyView() {
               />
             </div>
           </div>
+
           <div
-            className={`${paneVisibility("copilot")} min-h-0 flex-1 flex-col overflow-hidden`}
+            data-daily-pane="pal"
+            className={`${showPal ? "flex" : "hidden"} min-h-0 min-w-0 flex-1 flex-col overflow-hidden`}
           >
             <CoPilotWorkspacePane {...agent} />
           </div>

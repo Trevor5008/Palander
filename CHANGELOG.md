@@ -26,6 +26,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- **Daily view Pal workspace** ([#75](https://github.com/Trevor5008/Palander/issues/75)): desktop right column uses Daily execution / Pal tabs so chat gets full sidebar height; staged-proposal badge on Pal tab and **Open Pal** CTA on execution when batches are staged (mobile Schedule / Tasks / Pal unchanged)
 - Planning Pal chat requests send `credentials: include` (no JWT in `localStorage`); `POST /auth/logout` clears session cookie
 - `docs/data-flow.md` agent sequences updated for syllabus ingest and retrieval
 - Dev/test default `JWT_SECRET` and `.env.example` match Docker Compose (32+ bytes) so PyJWT HS256 key-length warnings do not fire on pytest
