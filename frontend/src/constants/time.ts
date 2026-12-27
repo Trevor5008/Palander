@@ -3,11 +3,14 @@ export type HourSlot = {
   label: string;
 };
 
-export const VISIBLE_HOUR_COUNT = 16;
+export const VISIBLE_HOUR_COUNT = 12;
 /** Space reserved above the scroll area (header, toolbar, day name, all-day) */
 export const TIMELINE_CHROME_OFFSET_REM = 14;
-/** Keep calc divisors in sync with VISIBLE_HOUR_COUNT and TIMELINE_CHROME_OFFSET_REM */
-export const HOUR_ROW_HEIGHT_CLASS = "h-[calc((100dvh-14rem)/16)]";
+/** Min timed block height as a fraction of one hour row (render + lane collision). */
+export const TIMED_BLOCK_ROW_FRACTION = 0.4;
+export const TIMED_BLOCK_MIN_DURATION_MS = TIMED_BLOCK_ROW_FRACTION * 60 * 60 * 1000;
+/** Keep in sync with VISIBLE_HOUR_COUNT (static string for Tailwind JIT). */
+export const HOUR_ROW_HEIGHT_CLASS = "h-[calc((100dvh-14rem)/12)]";
 export const TIMELINE_TOP_PADDING_PX = 8;
 /** Where the now-line sits in the viewport on load (0 = top, 0.5 = center) */
 export const TIMELINE_TIME_ANCHOR_RATIO = 0.25;

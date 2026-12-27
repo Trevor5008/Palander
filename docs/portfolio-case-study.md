@@ -91,7 +91,7 @@ Concise, evidence-linked narrative for a future portfolio page. Repository versi
 ### Current limitations
 
 - PDF schedule import does not OCR scanned PDFs; reminders are not exposed in the UI ([`docs/data-flow.md`](data-flow.md) — Not wired yet).
-- Frontend unit coverage is intentionally narrow (core Daily occurrence-complete flow); broader UI regression still relies on manual demo and backend tests ([`frontend/src/components/DailyExecutionPane.test.tsx`](../frontend/src/components/DailyExecutionPane.test.tsx)).
+- Frontend unit coverage is intentionally narrow (Daily occurrence-complete flow, timeline overlap lanes, Pal composer/voice helpers); broader UI regression still relies on manual demo and backend tests ([`frontend/src/components/DailyExecutionPane.test.tsx`](../frontend/src/components/DailyExecutionPane.test.tsx), [`frontend/src/utils/eventLaneLayout.test.ts`](../frontend/src/utils/eventLaneLayout.test.ts)).
 
 ### Current behavior (theme)
 

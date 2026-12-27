@@ -35,7 +35,7 @@ cd frontend && npm run capture:demo
 
 ## 3. Daily execution
 
-- Timeline shows **Deep work block** and recurring **Team sync**.
+- Timeline shows **Deep work block** and recurring **Team sync** (taller hour rows; if two timed items share a slot they appear in side-by-side **lanes**—each stays clickable).
 - Execution pane: **Today** (“Ship demo walkthrough”), **Overdue** (practice drills occurrences), **Completed today** (expand to see “Morning review”).
 
 ## 4. Planning

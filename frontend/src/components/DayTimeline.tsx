@@ -1,10 +1,11 @@
 import { PencilSquareIcon } from "@heroicons/react/24/outline";
-import { useLayoutEffect, useRef, useState } from "react";
+import { useLayoutEffect, useMemo, useRef, useState } from "react";
 import { CurrentTimeIndicator } from "./CurrentTimeIndicator";
 import { domainDotClassById, getDomainClassesById } from "../constants/domainColors";
 import {
   HOUR_ROW_HEIGHT_CLASS,
   HOUR_SLOTS,
+  TIMED_BLOCK_ROW_FRACTION,
   TIMELINE_TOP_PADDING_PX,
   TIMELINE_VIEWPORT_HEIGHT,
 } from "../constants/time";
@@ -14,6 +15,12 @@ import { partitionEvents } from "../utils/apiMappers";
 import { getEventsForDay } from "../utils/eventSegments";
 import { formatDayName, isSameDay } from "../utils/date";
 import { eventOccurrenceKey } from "../utils/recurrence";
+import {
+  buildLaneItemsForDay,
+  getLaneLayout,
+  laneHorizontalStyle,
+  layoutTimedLanes,
+} from "../utils/eventLaneLayout";
 import {
   getEventBlockStyle,
   getTimeOffsetPx,
@@ -49,6 +56,11 @@ export function DayTimeline({
 
   const dayEvents = getEventsForDay(events, selectedDate);
   const { timed } = partitionEvents(dayEvents);
+
+  const laneByKey = useMemo(() => {
+    const items = buildLaneItemsForDay(timed, tasks, selectedDate);
+    return layoutTimedLanes(items);
+  }, [timed, tasks, selectedDate]);
 
   useLayoutEffect(() => {
     const container = scrollRef.current;
@@ -94,6 +106,9 @@ export function DayTimeline({
           )}
 
           {tasks.map((task) => {
+            const taskKey = `${task.id}-${task.occurrence_date ?? task.planned_for}`;
+            const lane = getLaneLayout(laneByKey, taskKey);
+            const laneStyle = laneHorizontalStyle(lane.column, lane.columnCount, "day");
             const due = new Date(task.due_at);
             const top = getTimeOffsetPx(due.getHours(), due.getMinutes(), rowHeight);
             const colors = getDomainClassesById(task.domain_id, domains);
@@ -102,11 +117,18 @@ export function DayTimeline({
             );
             return (
               <button
-                key={`${task.id}-${task.occurrence_date ?? task.planned_for}`}
+                key={taskKey}
                 type="button"
                 onClick={() => onEditTask(task)}
-                className={`absolute left-16 right-2 z-10 text-left ${colors.chip}`}
-                style={{ top, height: rowHeight * 0.35 }}
+                data-lane-column={lane.column}
+                data-lane-count={lane.columnCount}
+                className={`absolute z-10 overflow-hidden text-left ${colors.chip}`}
+                style={{
+                  top,
+                  height: rowHeight * TIMED_BLOCK_ROW_FRACTION,
+                  left: laneStyle.left,
+                  width: laneStyle.width,
+                }}
               >
                 {task.name}
                 {obj ? ` · ${obj}` : ""}
@@ -120,6 +142,8 @@ export function DayTimeline({
             const { top, height } = blockStyle;
             const colors = getDomainClassesById(event.domain_id, domains);
             const key = eventOccurrenceKey(event);
+            const lane = getLaneLayout(laneByKey, key);
+            const laneStyle = laneHorizontalStyle(lane.column, lane.columnCount, "day");
             const obj = objectiveLabels(event.objective_ids ?? []);
             const timeLabel = new Date(event.start_at).toLocaleTimeString(undefined, {
               hour: "numeric",
@@ -137,8 +161,10 @@ export function DayTimeline({
                     onEditEvent(event);
                   }
                 }}
-                className={`absolute left-16 right-2 z-10 overflow-hidden text-left ${colors.block}`}
-                style={{ top, height }}
+                data-lane-column={lane.column}
+                data-lane-count={lane.columnCount}
+                className={`absolute z-10 overflow-hidden text-left ${colors.block}`}
+                style={{ top, height, left: laneStyle.left, width: laneStyle.width }}
               >
                 <div className="flex items-start justify-between gap-1">
                   <div className="min-w-0">

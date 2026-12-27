@@ -12,9 +12,9 @@ Palander is a personal **execution planner**: organize work by **Domains** and *
 
 ## Core capabilities
 
-- **Daily execution** — timeline plus Today / Overdue / Completed task sections (overdue pagination, completed collapsed) with domain and objective context
-- **Planning** — objectives by domain, weekly domain allocation review, carry-forward, and progress history
-- **Calendar views** — weekly and monthly timelines with domain-colored entries
+- **Daily execution** — day timeline (timed events/tasks in overlap **lanes**, taller hour rows) plus Today / Overdue / Completed sections (overdue pagination, completed collapsed) with domain and objective context
+- **Planning** — objectives by domain, weekly domain allocation review, carry-forward, and progress history; **Pal** chat (optional voice-to-text), diff manifest, and syllabus attach
+- **Calendar views** — daily, weekly, and monthly grids with domain-colored entries; concurrent timed blocks stay side-by-side and clickable on day/week timelines
 - **Recurring events and tasks** — daily, weekly, or monthly patterns with custom intervals (RRULE-backed); per-occurrence complete, move, skip, and edit scopes
 - **Schedule import** — paste or PDF import for recurring class schedules (FIU profile)
 
@@ -86,7 +86,7 @@ Version in [`VERSION`](VERSION) (currently **0.13.0**). Backend `/health` and Op
 ## Project structure
 
 - `backend/` — FastAPI API, models, Alembic migrations
-- `frontend/` — Vite UI: **Daily**, **Planning**, **Weekly**, and **Monthly** views
+- `frontend/` — Vite UI: **Daily**, **Planning**, **Weekly**, and **Monthly** views; timeline layout in `src/utils/eventLaneLayout.ts`, `DayTimeline` / `WeekTimeline`
 - `docs/` — schema, data-flow, design artifacts
 - `docker-compose.yml` — PostgreSQL + API for local development
 - `scripts/reset_demo.sh` — reset Compose volumes and seed recruiter demo data
