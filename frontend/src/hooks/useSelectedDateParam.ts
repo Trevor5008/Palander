@@ -17,10 +17,11 @@ function parseDateParam(value: string | null): Date {
 
 export function useSelectedDateParam() {
   const [searchParams, setSearchParams] = useSearchParams();
+  const dateParam = searchParams.get(DATE_PARAM);
 
   const selectedDate = useMemo(
-    () => parseDateParam(searchParams.get(DATE_PARAM)),
-    [searchParams],
+    () => parseDateParam(dateParam),
+    [dateParam],
   );
 
   const setSelectedDate = useCallback(

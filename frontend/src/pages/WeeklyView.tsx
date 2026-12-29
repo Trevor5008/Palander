@@ -6,7 +6,8 @@ import { useEntriesRange } from "../hooks/useEntriesRange";
 import { useEventTaskModal } from "../hooks/useEventTaskModal";
 import { EventModal } from "../modals/EventModal";
 import { useSelectedDateParam } from "../hooks/useSelectedDateParam";
-import { addWeeks, endOfWeek, formatWeekRange, startOfWeek } from "../utils/date";
+import { addWeeks, endOfWeek, formatDateForInput, formatWeekRange, startOfWeek } from "../utils/date";
+import { toApiDateTime } from "../utils/apiMappers";
 
 export function WeeklyView() {
   const { selectedDate: viewDate, setSelectedDate: setViewDate } = useSelectedDateParam();
@@ -14,7 +15,16 @@ export function WeeklyView() {
 
   const weekStart = useMemo(() => startOfWeek(viewDate), [viewDate]);
   const weekEnd = useMemo(() => endOfWeek(viewDate), [viewDate]);
-  const { events, tasks, reload } = useEntriesRange(weekStart, weekEnd);
+  const weekRangeKey = useMemo(
+    () => `${formatDateForInput(weekStart)}:${formatDateForInput(weekEnd)}`,
+    [weekStart, weekEnd],
+  );
+  const weekStartIso = useMemo(
+    () => toApiDateTime(weekStart),
+    [weekRangeKey],
+  );
+  const weekEndIso = useMemo(() => toApiDateTime(weekEnd), [weekRangeKey]);
+  const { events, tasks, reload } = useEntriesRange(weekStartIso, weekEndIso);
 
   const {
     showModal,

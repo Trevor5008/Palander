@@ -16,7 +16,7 @@ import { useEventTaskModal } from "../hooks/useEventTaskModal";
 import { useObjectives } from "../hooks/useObjectives";
 import { useSelectedDateParam } from "../hooks/useSelectedDateParam";
 import { EventModal } from "../modals/EventModal";
-import { endOfDay, partitionEvents } from "../utils/apiMappers";
+import { endOfDay, partitionEvents, toApiDateTime } from "../utils/apiMappers";
 import { addDays, formatDate, formatDateForInput } from "../utils/date";
 import { getEventsForDay } from "../utils/eventSegments";
 import { allDayBandExcludedTasks, partitionTasksForDay } from "../utils/taskTiming";
@@ -53,13 +53,9 @@ export function DailyView() {
   const workspace = useDailyWorkspace(noteDateIso);
   const radar = useRadar72hTasks();
 
-  const rangeStart = useMemo(() => {
-    const d = new Date(selectedDate);
-    d.setHours(0, 0, 0, 0);
-    return d;
-  }, [selectedDate]);
-  const rangeEnd = useMemo(() => endOfDay(selectedDate), [selectedDate]);
-  const { events, tasks, reload: reloadEntries } = useEntriesRange(rangeStart, rangeEnd);
+  const rangeStartIso = useMemo(() => toApiDateTime(selectedDate), [noteDateIso]);
+  const rangeEndIso = useMemo(() => toApiDateTime(endOfDay(selectedDate)), [noteDateIso]);
+  const { events, tasks, reload: reloadEntries } = useEntriesRange(rangeStartIso, rangeEndIso);
 
   const {
     showModal,
