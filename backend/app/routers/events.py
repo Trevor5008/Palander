@@ -16,6 +16,7 @@ from app.schemas.event import (
 from app.services.events_list import list_events_in_range
 from app.services.link_validation import validate_domain_and_objectives
 from app.services.objective_links import objective_ids_for_event, set_event_objectives
+from app.services.event_task_fulfillment import complete_tasks_for_event
 from app.services.recurrence_edit import delete_event_with_scope, patch_event_with_scope
 
 router = APIRouter(prefix="/events", tags=["events"])
@@ -62,6 +63,7 @@ def create_event(
     db.add(event)
     db.flush()
     set_event_objectives(db, event, body.objective_ids)
+    complete_tasks_for_event(db, user_id, event)
     db.commit()
     db.refresh(event)
     return _event_to_read(event)
