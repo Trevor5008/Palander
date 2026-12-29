@@ -177,7 +177,7 @@ The Daily / Planning header uses the energy endpoints for a compact check-in con
 
 ## Agent chat + schedule diff (interim)
 
-Natural-language planning uses **`POST /agent/chat`**: deterministic context assembly → **Gemini** (AI Studio) → `ScheduleDiffBatch` → **`preview_schedule_diff`** (read-only). Clients apply via **`POST /agent/commit-diff`**. When the user logs a **completed** past time block, Pal may stage both the event and a matching open today/overdue task completion in one batch (future scheduling stays event-only); for recurring tasks, task UPDATE must use **`scope=occurrence`** and **`occurrence_date`** (commit also infers this when the model omits it). **`POST /events`** and event CREATE in a commit batch auto-complete a single clearly matching instance (same domain and normalized title on the event day). Ambiguous matches are left unchanged. User confirms Pal batches via the diff manifest. Bundled prompts that mention several activities should yield **multiple** staged operations (one per distinct block), not a single merged event.
+Natural-language planning uses **`POST /agent/chat`**: deterministic context assembly → **Gemini** (AI Studio) → `ScheduleDiffBatch` → **`preview_schedule_diff`** (read-only). Clients apply via **`POST /agent/commit-diff`**. **Daily** Pal sends optional **`focus_date`** (`YYYY-MM-DD`); **`GET /agent/context`** accepts the same query. Context spans `focus_date - AGENT_CONTEXT_LOOKBACK_DAYS` through `focus_date + AGENT_CONTEXT_HORIZON_DAYS - 1`, with `calendar_today` vs `focus_date` in the snapshot. **Planning** omits `focus_date` (calendar today). Hermes uses MCP list-events/tasks for extra ranges. When the user logs a **completed** past time block, Pal may stage both the event and a matching open today/overdue task completion in one batch (future scheduling stays event-only); for recurring tasks, task UPDATE must use **`scope=occurrence`** and **`occurrence_date`** (commit also infers this when the model omits it). **`POST /events`** and event CREATE in a commit batch auto-complete a single clearly matching instance (same domain and normalized title on the event day). Ambiguous matches are left unchanged. User confirms Pal batches via the diff manifest. Bundled prompts that mention several activities should yield **multiple** staged operations (one per distinct block), not a single merged event.
 
 ```mermaid
 sequenceDiagram
@@ -192,8 +192,8 @@ sequenceDiagram
 
   UI->>Ingest: syllabus PDF or text
   Ingest->>DB: chunk and embed
-  UI->>Chat: message plus history and document_ids
-  Chat->>Ctx: assemble snapshot
+  UI->>Chat: message plus history document_ids optional focus_date
+  Chat->>Ctx: assemble snapshot for focus_date window
   Ctx->>DB: SELECT only
   Chat->>Retr: embed message and search chunks
   Retr->>DB: SQL scope plus vector rank
@@ -208,7 +208,7 @@ sequenceDiagram
 
 Direct tooling (no LLM) can still call diff endpoints. Pal and syllabus tooling can also send a **`ScheduleDiffBatch`** directly—no silent writes.
 
-**Hermes / service auth (#35):** Browsers use HttpOnly session cookies; tests and Hermes may use `Authorization: Bearer` or **`X-API-Key`** when `PALANDER_SERVICE_TOKEN` is set (maps to `PALANDER_SERVICE_USER_ID`). Read-only context: **`GET /agent/context`** (`free_runway_windows`, horizon tasks/events, `domain_activity`; 72h radar = filter tasks by `due_at` or `GET /tasks` with a 72h window).
+**Hermes / service auth (#35):** Browsers use HttpOnly session cookies; tests and Hermes may use `Authorization: Bearer` or **`X-API-Key`** when `PALANDER_SERVICE_TOKEN` is set (maps to `PALANDER_SERVICE_USER_ID`). Read-only context: **`GET /agent/context`** (optional `focus_date`; `free_runway_windows`, horizon tasks/events, `domain_activity`; 72h radar = filter tasks by `due_at` or `GET /tasks` with a 72h window).
 
 **Staged batches:** `POST /agent/batches` runs `preview_schedule_diff` and stores the batch (no event/task/objective writes). Planning/Daily diff manifest loads **`GET /agent/batches?status=staged`** (newest first) and polls for Hermes-staged rows; apply still uses **`POST /agent/commit-diff`** in the UI only. MCP wrapper: [`mcp/palander/README.md`](../mcp/palander/README.md) (no commit tool).
 

@@ -165,6 +165,8 @@ For parity with CI before opening a PR: `./scripts/test-backend.sh` from the rep
 
 **Planning Pal chat:** set `GEMINI_API_KEY` and `AGENT_CHAT_MODEL` in `backend/.env` (Google AI Studio) to enable `POST /agent/chat`. See [`backend/.env.example`](backend/.env.example).
 
+**Pal schedule context (what Pal can see in one chat):** On **Planning** (`/planning`), Pal loads a bounded window around **today** — by default the last 7 days through the next 14 days (`AGENT_CONTEXT_LOOKBACK_DAYS` / `AGENT_CONTEXT_HORIZON_DAYS` in `backend/.env`). On **Daily** (`/`), Pal anchors that same-sized window on the **date you have open**, including past days you are reviewing. Pal can still **stage** create/update/delete proposals for any calendar date you ask for; to **inspect** events or tasks far in the future (or on a day outside the loaded window), open that date on Daily so Pal’s context follows, or use the Hermes MCP list-events/tasks tools. Details: [`docs/data-flow.md`](docs/data-flow.md#agent-chat--schedule-diff-interim).
+
 ### Frontend
 
 ```bash

@@ -13,7 +13,7 @@ async def run_agent_chat(
     user_id: int,
     body: AgentChatRequest,
 ) -> AgentChatResponse:
-    context = assemble_agent_context(db, user_id)
+    context = assemble_agent_context(db, user_id, focus_date=body.focus_date)
     embed_client = get_embedding_client()
     query_vectors = await embed_client.embed_texts([body.message])
     retrieved = hybrid_retrieve(

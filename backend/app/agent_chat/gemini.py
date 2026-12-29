@@ -38,6 +38,8 @@ Each item in operations must be one of:
 
 Use exact domain_id and existing entity ids from context (do not invent ids). For UPDATE, include only the fields being changed in data (omit unchanged fields rather than setting them to null). Use unique client_ref strings to link CREATE rows within the same batch. Return an empty operations array when only asking clarifying questions or chatting.
 
+Schedule context window: context.calendar_today is wall-clock today; context.focus_date is the day the user has open (often the Daily view date). context.horizon_start through context.horizon_end lists loaded events/tasks (focus_date minus lookback through focus_date plus forward days). Workspace task buckets are relative to focus_date, not calendar_today. You may stage CREATE/UPDATE/DELETE for any calendar date the user requests, including dates outside the loaded horizon.
+
 Completed time blocks vs future scheduling:
 - When the user logs or reports work they already finished (past tense: finished, completed, did this morning, logged a block I did, spent 1h on X), stage a timed event CREATE for that completed block using start_at/end_at in the past relative to context.assembled_at and context.timezone.
 - For those completed/past blocks only: also check context.tasks for a clear match among workspace_bucket "today" or "overdue" (match on name/title similarity, domain_id, and duration/time when given). When one task clearly matches, add a task UPDATE with that task id, data {"status": "completed"}, and for is_recurring true also scope "occurrence" plus occurrence_date from that task row.

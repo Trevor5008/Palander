@@ -196,22 +196,63 @@ def _compute_free_runway_windows(
     return windows
 
 
+def _event_local_date(start_at: datetime, tz: ZoneInfo) -> date:
+    return _to_local_naive(start_at, tz).date()
+
+
+def _days_from_focus(item_date: date, focus_date: date) -> int:
+    return abs((item_date - focus_date).days)
+
+
+def _prioritize_events(
+    items: list[ContextEventItem], focus_date: date, tz: ZoneInfo, cap: int
+) -> tuple[list[ContextEventItem], bool]:
+    if len(items) <= cap:
+        return items, False
+    items.sort(
+        key=lambda e: (
+            _days_from_focus(_event_local_date(e.start_at, tz), focus_date),
+            e.start_at,
+            e.id,
+        )
+    )
+    return items[:cap], True
+
+
+def _prioritize_tasks(items: list[ContextTaskItem], focus_date: date, cap: int) -> tuple[list[ContextTaskItem], bool]:
+    if len(items) <= cap:
+        return items, False
+    items.sort(
+        key=lambda t: (
+            _days_from_focus(t.planned_for, focus_date),
+            _BUCKET_SORT_ORDER[t.workspace_bucket],
+            t.due_at,
+            t.id,
+        )
+    )
+    return items[:cap], True
+
+
 def assemble_agent_context(
     db: Session,
     user_id: int,
     *,
     now: datetime | None = None,
+    focus_date: date | None = None,
 ) -> AgentContextSnapshot:
     tz_name = settings.agent_context_timezone
     tz = ZoneInfo(tz_name)
     if now is None:
         now = datetime.now(tz)
     assembled_at = now.astimezone(tz) if now.tzinfo else now.replace(tzinfo=tz)
-    today = assembled_at.date()
-    horizon_days = max(1, settings.agent_context_horizon_days)
-    horizon_end = today + timedelta(days=horizon_days - 1)
+    calendar_today = assembled_at.date()
+    anchor = focus_date if focus_date is not None else calendar_today
+    lookback = max(0, settings.agent_context_lookback_days)
+    forward_days = max(1, settings.agent_context_horizon_days)
+    horizon_start = anchor - timedelta(days=lookback)
+    horizon_end = anchor + timedelta(days=forward_days - 1)
 
-    range_start = datetime.combine(today, time.min)
+    range_start = datetime.combine(horizon_start, time.min)
     range_end = datetime.combine(horizon_end, time(23, 59, 59))
 
     domains = (
@@ -270,15 +311,14 @@ def assemble_agent_context(
                 occurrence_start_at=ev.occurrence_start_at,
             )
         )
-    event_items_all.sort(key=lambda e: (e.start_at, e.id))
-    events_truncated = len(event_items_all) > MAX_EVENTS
-    event_items = event_items_all[:MAX_EVENTS]
+    event_items, events_truncated = _prioritize_events(
+        event_items_all, anchor, tz, MAX_EVENTS
+    )
 
-    horizon_task_reads = list_tasks_in_range(db, user_id, today, horizon_end)
-    today_reads, overdue_reads, _ = tasks_for_daily_workspace(db, user_id, today)
+    horizon_task_reads = list_tasks_in_range(db, user_id, horizon_start, horizon_end)
+    today_reads, overdue_reads, _ = tasks_for_daily_workspace(db, user_id, anchor)
     merged_tasks = _merge_workspace_tasks(today_reads, overdue_reads, horizon_task_reads)
-    tasks_truncated = len(merged_tasks) > MAX_TASKS
-    task_items = merged_tasks[:MAX_TASKS]
+    task_items, tasks_truncated = _prioritize_tasks(merged_tasks, anchor, MAX_TASKS)
 
     energy_row = (
         db.query(EnergyLog)
@@ -295,12 +335,12 @@ def assemble_agent_context(
         )
 
     runway_all = _compute_free_runway_windows(
-        event_items, task_items, today, horizon_end, tz
+        event_items, task_items, horizon_start, horizon_end, tz
     )
     windows_truncated = len(runway_all) > MAX_WINDOWS
     runway = runway_all[:MAX_WINDOWS]
 
-    telemetry = build_domain_activity_list(db, user_id, today=today, now=now)
+    telemetry = build_domain_activity_list(db, user_id, today=calendar_today, now=now)
     domain_activity = [
         DomainActivityItem(
             domain_id=item.domain_id,
@@ -318,7 +358,9 @@ def assemble_agent_context(
 
     return AgentContextSnapshot(
         assembled_at=assembled_at,
-        horizon_start=today,
+        calendar_today=calendar_today,
+        focus_date=anchor,
+        horizon_start=horizon_start,
         horizon_end=horizon_end,
         timezone=tz_name,
         domains=domain_items,
