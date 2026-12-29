@@ -8,7 +8,7 @@ import { useEventTaskModal } from "../../hooks/useEventTaskModal";
 import { useSelectedDateParam } from "../../hooks/useSelectedDateParam";
 import { EventModal } from "../../modals/EventModal";
 import type { DomainRead, TaskRead } from "../../types/api";
-import { endOfDay, isAllDayEvent } from "../../utils/apiMappers";
+import { endOfDay, isAllDayEvent, toApiDateTime } from "../../utils/apiMappers";
 import { formatMonthYear } from "../../utils/calendar";
 import { addDays, formatDateForInput, isSameDay, startOfDay, startOfWeek } from "../../utils/date";
 import { getEventsForDay } from "../../utils/eventSegments";
@@ -53,9 +53,17 @@ export function MobileMonthView() {
   const domains = useDomains();
 
   const days = useMemo(() => visibleDays(selectedDate), [selectedDate]);
-  const rangeStart = days[0];
-  const rangeEnd = useMemo(() => endOfDay(days[days.length - 1]), [days]);
-  const { events, tasks, reload } = useEntriesRange(rangeStart, rangeEnd);
+  const rangeKey = useMemo(
+    () =>
+      `${formatDateForInput(days[0])}:${formatDateForInput(days[days.length - 1])}`,
+    [days],
+  );
+  const rangeStartIso = useMemo(() => toApiDateTime(days[0]), [rangeKey]);
+  const rangeEndIso = useMemo(
+    () => toApiDateTime(endOfDay(days[days.length - 1])),
+    [rangeKey],
+  );
+  const { events, tasks, reload } = useEntriesRange(rangeStartIso, rangeEndIso);
 
   const { showModal, editEvent, editTask, modalDate, openCreate, openEditEvent, openEditTask, closeModal } =
     useEventTaskModal(selectedDate);

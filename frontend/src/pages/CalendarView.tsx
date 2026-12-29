@@ -6,10 +6,10 @@ import { useEntriesRange } from "../hooks/useEntriesRange";
 import { useEventTaskModal } from "../hooks/useEventTaskModal";
 import { EventModal } from "../modals/EventModal";
 import { ScheduleImportModal } from "../modals/ScheduleImportModal";
-import { endOfMonth, startOfMonth } from "../utils/apiMappers";
+import { endOfMonth, startOfMonth, toApiDateTime } from "../utils/apiMappers";
 import { buildMonthGrid } from "../utils/calendar";
 import { useSelectedDateParam } from "../hooks/useSelectedDateParam";
-import { addMonths, startOfDay } from "../utils/date";
+import { addMonths, formatDateForInput, startOfDay } from "../utils/date";
 
 export function CalendarView() {
   const today = useMemo(() => startOfDay(new Date()), []);
@@ -19,7 +19,13 @@ export function CalendarView() {
 
   const rangeStart = useMemo(() => startOfMonth(viewDate), [viewDate]);
   const rangeEnd = useMemo(() => endOfMonth(viewDate), [viewDate]);
-  const { events, tasks, reload } = useEntriesRange(rangeStart, rangeEnd);
+  const monthRangeKey = useMemo(
+    () => `${formatDateForInput(rangeStart)}:${formatDateForInput(rangeEnd)}`,
+    [rangeStart, rangeEnd],
+  );
+  const rangeStartIso = useMemo(() => toApiDateTime(rangeStart), [monthRangeKey]);
+  const rangeEndIso = useMemo(() => toApiDateTime(rangeEnd), [monthRangeKey]);
+  const { events, tasks, reload } = useEntriesRange(rangeStartIso, rangeEndIso);
 
   // Build the month grid
   const cells = buildMonthGrid(viewDate, today);
