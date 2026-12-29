@@ -1,5 +1,5 @@
 import json
-from datetime import datetime, timezone
+from datetime import date, datetime, timezone
 from unittest.mock import AsyncMock, patch
 
 from app.models.energy_log import EnergyLog
@@ -30,6 +30,31 @@ def test_assemble_context_deterministic(db_session, seed_user, seed_domain):
     a = assemble_agent_context(db_session, seed_user.id, now=fixed)
     b = assemble_agent_context(db_session, seed_user.id, now=fixed)
     assert a.model_dump(mode="json") == b.model_dump(mode="json")
+
+
+def test_chat_passes_focus_date_to_context(client, seed_domain, auth_headers, db_session):
+    captured: dict = {}
+
+    async def fake_propose(snapshot, history, message, *, client=None):
+        captured["focus_date"] = snapshot.focus_date
+        captured["calendar_today"] = snapshot.calendar_today
+        return "ok", None, []
+
+    with patch("app.services.agent_chat.propose_schedule_changes", new=AsyncMock(side_effect=fake_propose)):
+        with patch("app.routers.agent.get_gemini_chat_client", return_value=object()):
+            with patch("app.config.settings.gemini_api_key", "test-key"):
+                response = client.post(
+                    "/agent/chat",
+                    json={
+                        "message": "What is on this day?",
+                        "history": [],
+                        "focus_date": "2026-12-25",
+                    },
+                    headers=auth_headers,
+                )
+
+    assert response.status_code == 200
+    assert captured["focus_date"] == date(2026, 12, 25)
 
 
 def test_chat_mock_gemini(client, seed_domain, auth_headers, db_session):
@@ -140,6 +165,8 @@ def test_gemini_client_parses_valid_batch():
 
     snap = AgentContextSnapshot(
         assembled_at=datetime(2026, 1, 1, tzinfo=timezone.utc),
+        calendar_today=datetime(2026, 1, 1).date(),
+        focus_date=datetime(2026, 1, 1).date(),
         horizon_start=datetime(2026, 1, 1).date(),
         horizon_end=datetime(2026, 1, 14).date(),
         timezone="America/New_York",

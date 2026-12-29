@@ -39,6 +39,8 @@ def test_context_tasks_include_today_overdue_upcoming_buckets(
     fixed = datetime(2026, 10, 15, 12, 0, 0, tzinfo=timezone.utc)
     snap = assemble_agent_context(db_session, seed_user.id, now=fixed)
 
+    assert snap.calendar_today == note
+    assert snap.focus_date == note
     buckets = {t.name: t.workspace_bucket for t in snap.tasks}
     assert buckets["Overdue DSA practice"] == "overdue"
     assert buckets["Today reading"] == "today"

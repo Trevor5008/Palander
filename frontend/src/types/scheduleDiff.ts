@@ -46,6 +46,7 @@ export type AgentChatRequest = {
   message: string;
   history?: ChatTurn[];
   document_ids?: number[];
+  focus_date?: string;
 };
 
 export type PlanningDocumentIngestResponse = {

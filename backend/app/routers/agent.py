@@ -1,3 +1,4 @@
+from datetime import date
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, File, Form, HTTPException, Query, UploadFile, status
@@ -37,10 +38,11 @@ router = APIRouter(prefix="/agent", tags=["agent"])
 
 @router.get("/context", response_model=AgentContextSnapshot)
 def agent_context(
+    focus_date: date | None = Query(None),
     user_id: int = Depends(get_current_user_id),
     db: Session = Depends(get_db),
 ):
-    return assemble_agent_context(db, user_id)
+    return assemble_agent_context(db, user_id, focus_date=focus_date)
 
 
 def _ensure_gemini_configured() -> None:

@@ -40,10 +40,12 @@ function stagedBatchFromRead(item: StagedDiffBatchRead): StagedBatch {
 type UseAgentWorkspaceStateOptions = {
   onCommitSuccess?: () => void;
   onObjectivesRefresh?: () => void;
+  /** ISO date YYYY-MM-DD for Daily view; anchors Pal schedule context. */
+  focusDate?: string;
 };
 
 export function useAgentWorkspaceState(options: UseAgentWorkspaceStateOptions = {}) {
-  const { onCommitSuccess, onObjectivesRefresh } = options;
+  const { onCommitSuccess, onObjectivesRefresh, focusDate } = options;
   const [messages, setMessages] = useState<ChatMessage[]>([WELCOME]);
   const [batches, setBatches] = useState<StagedBatch[]>([]);
   const [sending, setSending] = useState(false);
@@ -149,6 +151,7 @@ export function useAgentWorkspaceState(options: UseAgentWorkspaceStateOptions = 
           message: trimmed,
           history,
           document_ids: activeDocumentIds.length > 0 ? activeDocumentIds : undefined,
+          focus_date: focusDate,
         });
         let replyText = response.reply;
         if (response.llm_parse_errors.length > 0) {
@@ -203,7 +206,7 @@ export function useAgentWorkspaceState(options: UseAgentWorkspaceStateOptions = 
         setSending(false);
       }
     },
-    [activeDocumentIds, buildHistory],
+    [activeDocumentIds, buildHistory, focusDate],
   );
 
   const retryLast = useCallback(() => {

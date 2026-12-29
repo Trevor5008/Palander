@@ -99,6 +99,7 @@ export function DailyView() {
   }, [workspace, reloadEntries, radar]);
 
   const agent = useAgentWorkspaceState({
+    focusDate: noteDateIso,
     onCommitSuccess: handleChanged,
     onObjectivesRefresh: handleChanged,
   });

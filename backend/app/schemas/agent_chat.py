@@ -1,3 +1,4 @@
+from datetime import date
 from typing import Literal
 from uuid import UUID
 
@@ -16,6 +17,7 @@ class AgentChatRequest(BaseModel):
     message: str = Field(..., max_length=4000)
     history: list[ChatTurn] = Field(default_factory=list, max_length=20)
     document_ids: list[int] = Field(default_factory=list, max_length=20)
+    focus_date: date | None = None
 
 
 class AgentChatResponse(BaseModel):

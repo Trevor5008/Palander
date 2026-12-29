@@ -99,6 +99,8 @@ class ContextLimitsInfo(BaseModel):
 
 class AgentContextSnapshot(BaseModel):
     assembled_at: datetime
+    calendar_today: date
+    focus_date: date
     horizon_start: date
     horizon_end: date
     timezone: str

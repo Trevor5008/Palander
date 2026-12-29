@@ -26,6 +26,7 @@ class Settings(BaseSettings):
     gemini_api_key: str | None = None
     agent_chat_model: str = "gemini-3.8-flash"
     agent_context_horizon_days: int = 14
+    agent_context_lookback_days: int = 7
     agent_context_timezone: str = "America/New_York"
 
     embedding_model: str = "gemini-embedding-001"
