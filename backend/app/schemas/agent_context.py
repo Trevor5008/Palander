@@ -35,6 +35,8 @@ class ContextEventItem(BaseModel):
 
 
 class ContextTaskItem(BaseModel):
+    """id is the series row id for recurring tasks; use occurrence_date with scope occurrence on UPDATE."""
+
     id: int
     name: str
     planned_for: date
@@ -44,6 +46,8 @@ class ContextTaskItem(BaseModel):
     estimated_duration_minutes: int | None = None
     energy_level: str | None = None
     workspace_bucket: WorkspaceTaskBucket
+    is_recurring: bool = False
+    occurrence_date: date | None = None
 
 
 class LatestEnergySnapshot(BaseModel):

@@ -57,6 +57,8 @@ def _task_read_to_context_item(
         estimated_duration_minutes=task.estimated_duration_minutes,
         energy_level=task.energy_level,
         workspace_bucket=bucket,
+        is_recurring=task.is_recurring,
+        occurrence_date=task.occurrence_date,
     )
 
 
@@ -66,23 +68,27 @@ def _merge_workspace_tasks(
     horizon_reads: list[TaskRead],
 ) -> list[ContextTaskItem]:
     """Merge daily today/overdue tasks with horizon tasks (same semantics as Daily workspace)."""
-    today_ids = {t.id for t in today_reads}
-    overdue_ids = {t.id for t in overdue_reads}
-    by_id: dict[int, TaskRead] = {}
+    today_keys = {(t.id, t.occurrence_date) for t in today_reads}
+    overdue_keys = {(t.id, t.occurrence_date) for t in overdue_reads}
+
+    def _task_key(task: TaskRead) -> tuple[int, date | None]:
+        return (task.id, task.occurrence_date)
+
+    by_key: dict[tuple[int, date | None], TaskRead] = {}
     for task in horizon_reads:
-        by_id[task.id] = task
+        by_key[_task_key(task)] = task
     for task in overdue_reads:
-        by_id.setdefault(task.id, task)
+        by_key.setdefault(_task_key(task), task)
     for task in today_reads:
-        by_id[task.id] = task
+        by_key[_task_key(task)] = task
 
     items: list[ContextTaskItem] = []
-    for task_id, task in by_id.items():
+    for key, task in by_key.items():
         if task.status != "active":
             continue
-        if task_id in today_ids:
+        if key in today_keys:
             bucket: WorkspaceTaskBucket = "today"
-        elif task_id in overdue_ids:
+        elif key in overdue_keys:
             bucket = "overdue"
         else:
             bucket = "upcoming"

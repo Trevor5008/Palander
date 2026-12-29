@@ -102,6 +102,7 @@ sequenceDiagram
     Modal->>API: POST events or tasks
     API->>BE: validate links then insert
     BE->>DB: INSERT
+    Note over BE,DB: POST /events and agent event CREATE may auto-complete exactly one matching active task instance for that day (recurring uses task_occurrences)
   else Edit
     Modal->>API: PATCH events or tasks
     API->>BE: validate then update
@@ -176,7 +177,7 @@ The Daily / Planning header uses the energy endpoints for a compact check-in con
 
 ## Agent chat + schedule diff (interim)
 
-Natural-language planning uses **`POST /agent/chat`**: deterministic context assembly → **Gemini** (AI Studio) → `ScheduleDiffBatch` → **`preview_schedule_diff`** (read-only). Clients apply via **`POST /agent/commit-diff`**. When the user logs a **completed** past time block, Pal may stage both the event and a matching open today/overdue task completion in one batch (future scheduling stays event-only); user confirms via the diff manifest. Bundled prompts that mention several activities should yield **multiple** staged operations (one per distinct block), not a single merged event.
+Natural-language planning uses **`POST /agent/chat`**: deterministic context assembly → **Gemini** (AI Studio) → `ScheduleDiffBatch` → **`preview_schedule_diff`** (read-only). Clients apply via **`POST /agent/commit-diff`**. When the user logs a **completed** past time block, Pal may stage both the event and a matching open today/overdue task completion in one batch (future scheduling stays event-only); for recurring tasks, task UPDATE must use **`scope=occurrence`** and **`occurrence_date`** (commit also infers this when the model omits it). **`POST /events`** and event CREATE in a commit batch auto-complete a single clearly matching instance (same domain and normalized title on the event day). Ambiguous matches are left unchanged. User confirms Pal batches via the diff manifest. Bundled prompts that mention several activities should yield **multiple** staged operations (one per distinct block), not a single merged event.
 
 ```mermaid
 sequenceDiagram

@@ -9,6 +9,10 @@ from sqlalchemy.orm import Session
 from app.models.event import Event
 from app.models.objective import Objective
 from app.models.task import Task
+from app.services.event_task_fulfillment import (
+    complete_tasks_for_event,
+    normalize_recurring_task_completion_ops,
+)
 from app.schemas.event import EventUpdate
 from app.schemas.objective import ObjectiveRead, ObjectiveUpdate
 from app.schemas.schedule_diff import (
@@ -395,6 +399,7 @@ def commit_schedule_diff(
             db.flush()
             set_event_objectives(db, event, obj_ids)
             client_ref_map[op.client_ref] = event.id
+            complete_tasks_for_event(db, user_id, event)
 
         for op in buckets["create_task"]:
             assert isinstance(op, TaskCreateOp)
@@ -470,6 +475,8 @@ def commit_schedule_diff(
                 scope=op.scope,
                 occurrence_start_at=op.occurrence_start_at,
             )
+
+        normalize_recurring_task_completion_ops(db, user_id, batch)
 
         for op in buckets["update_task"]:
             assert isinstance(op, TaskUpdateOp)

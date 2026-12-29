@@ -40,6 +40,27 @@ vi.mock("../hooks/useDailyWorkspace", () => ({
   }),
 }));
 
+vi.mock("../hooks/useDomainActivity", () => ({
+  useDomainActivity: () => ({
+    items: [],
+    byDomainId: new Map(),
+    loading: false,
+    error: null,
+    reload: vi.fn(),
+  }),
+}));
+
+vi.mock("../hooks/useEnergyCheckIn", () => ({
+  useEnergyCheckIn: () => ({
+    currentTier: null,
+    loading: false,
+    submitting: false,
+    error: null,
+    selectTier: vi.fn(),
+    refresh: vi.fn(),
+  }),
+}));
+
 vi.mock("../hooks/useRadar72hTasks", () => ({
   useRadar72hTasks: () => ({ tasks: [], loading: false, reload: vi.fn() }),
 }));
