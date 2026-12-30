@@ -9,7 +9,7 @@ import {
   type DailyExecutionSectionId,
   useSessionSectionState,
 } from "../hooks/useSessionSectionState";
-import type { DailyWorkspaceRead, EnergyTier, TaskRead } from "../types/api";
+import type { BundledBlockItem, DailyWorkspaceRead, EnergyTier, EventRead, TaskRead } from "../types/api";
 import { energyLevelLabel, energyMatchState } from "../utils/taskEnergy";
 
 const OVERDUE_PAGE_SIZE = 10;
@@ -23,7 +23,33 @@ type DailyExecutionPaneProps = {
   domainsById: Map<number, string>;
   objectivesById: Map<number, string>;
   onChanged: () => void;
+  onEditEvent?: (event: EventRead) => void;
 };
+
+function formatBlockTimeRange(startAt: string, endAt: string): string {
+  const opts: Intl.DateTimeFormatOptions = { hour: "numeric", minute: "2-digit" };
+  const start = new Date(startAt).toLocaleTimeString(undefined, opts);
+  const end = new Date(endAt).toLocaleTimeString(undefined, opts);
+  return `${start}–${end}`;
+}
+
+function bundledBlockToEventRead(block: BundledBlockItem): EventRead {
+  return {
+    id: block.event_id,
+    title: block.title,
+    start_at: block.start_at,
+    end_at: block.end_at,
+    is_recurring: false,
+    rrule: null,
+    timezone: null,
+    recurrence_until: null,
+    domain_id: block.domain_id,
+    user_id: 0,
+    objective_ids: [],
+    series_id: null,
+    occurrence_start_at: null,
+  };
+}
 
 function formatDueUrgency(dueAt: string, now = new Date()): string {
   const due = new Date(dueAt);
@@ -228,6 +254,7 @@ export function DailyExecutionPane({
   domainsById,
   objectivesById,
   onChanged,
+  onEditEvent,
 }: DailyExecutionPaneProps) {
   const { byDomainId } = useDomainActivity();
   const { currentTier: energyTier } = useEnergyCheckIn();
@@ -237,12 +264,13 @@ export function DailyExecutionPane({
     () => ({
       domainCoverage: false,
       objectiveActivity: false,
+      timeBlocks: (workspace?.bundled_blocks.length ?? 0) > 0,
       radar72h: radarTasks.length > 0,
       today: true,
       overdue: (workspace?.overdue.length ?? 0) > 0,
       completed: false,
     }),
-    [radarTasks.length, workspace?.overdue.length],
+    [radarTasks.length, workspace?.bundled_blocks.length, workspace?.overdue.length],
   );
 
   const { isOpen, toggle, applyCompact } = useSessionSectionState(sectionDefaults);
@@ -346,6 +374,65 @@ export function DailyExecutionPane({
                   )}
                 </li>
               ))}
+            </ul>
+          )}
+        </CollapsibleSection>
+
+        <CollapsibleSection
+          sectionId="timeBlocks"
+          title="Time blocks"
+          countLabel={
+            workspace.bundled_blocks.length > 0
+              ? `(${workspace.bundled_blocks.length})`
+              : undefined
+          }
+          open={isOpen("timeBlocks")}
+          onToggle={() => toggle("timeBlocks")}
+          empty={
+            workspace.bundled_blocks.length === 0
+              ? "No bundled blocks today"
+              : undefined
+          }
+        >
+          {workspace.bundled_blocks.length === 0 ? (
+            <p className="text-sm text-text-muted">No bundled blocks today</p>
+          ) : (
+            <ul className="space-y-3">
+              {workspace.bundled_blocks.map((block) => {
+                const domainKey = domainsById.get(block.domain_id) ?? "other";
+                const domainChipClass = getDomainClasses(domainKey).chip;
+                return (
+                  <li
+                    key={block.event_id}
+                    className="shadow-tile rounded-md border border-border bg-surface px-3 py-2 text-sm"
+                  >
+                    <button
+                      type="button"
+                      className="w-full text-left font-medium text-text hover:text-today"
+                      onClick={() => onEditEvent?.(bundledBlockToEventRead(block))}
+                      disabled={!onEditEvent}
+                    >
+                      {block.title}
+                    </button>
+                    <p className="mt-0.5 text-xs text-text-muted">
+                      {formatBlockTimeRange(block.start_at, block.end_at)}
+                    </p>
+                    <span className={`mt-1 inline-block px-1.5 py-0.5 ${domainChipClass}`}>
+                      {formatDomainLabel(domainKey)}
+                    </span>
+                    <ul className="mt-2 space-y-1 border-t border-border pt-2">
+                      {block.tasks.map((task) => (
+                        <TaskRow
+                          key={`block-${block.event_id}-${task.id}-${task.occurrence_date ?? ""}`}
+                          task={task}
+                          {...taskRowProps}
+                          actions={task.status === "completed" ? "completed" : "active"}
+                        />
+                      ))}
+                    </ul>
+                  </li>
+                );
+              })}
             </ul>
           )}
         </CollapsibleSection>

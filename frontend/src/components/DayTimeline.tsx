@@ -14,6 +14,7 @@ import type { DomainRead, EventRead, TaskRead } from "../types/api";
 import { partitionEvents } from "../utils/apiMappers";
 import { getEventsForDay } from "../utils/eventSegments";
 import { formatDayName, isSameDay } from "../utils/date";
+import { isSamePlannedDay } from "../utils/apiMappers";
 import { eventOccurrenceKey } from "../utils/recurrence";
 import {
   buildLaneItemsForDay,
@@ -32,6 +33,8 @@ type DayTimelineProps = {
   selectedDate: Date;
   events: EventRead[];
   tasks: TaskRead[];
+  /** All tasks in the loaded range (for bundled-activity counts on event blocks). */
+  bundleTasks?: TaskRead[];
   domains: DomainRead[];
   objectivesById: Map<number, string>;
   onEditEvent: (event: EventRead) => void;
@@ -43,6 +46,7 @@ export function DayTimeline({
   selectedDate,
   events,
   tasks,
+  bundleTasks,
   domains,
   objectivesById,
   onEditEvent,
@@ -56,6 +60,17 @@ export function DayTimeline({
 
   const dayEvents = getEventsForDay(events, selectedDate);
   const { timed } = partitionEvents(dayEvents);
+
+  const linkedActivityCountByEvent = useMemo(() => {
+    const source = bundleTasks ?? tasks;
+    const map = new Map<number, number>();
+    for (const task of source) {
+      if (task.event_id == null) continue;
+      if (!isSamePlannedDay(task.planned_for, selectedDate)) continue;
+      map.set(task.event_id, (map.get(task.event_id) ?? 0) + 1);
+    }
+    return map;
+  }, [bundleTasks, tasks, selectedDate]);
 
   const laneByKey = useMemo(() => {
     const items = buildLaneItemsForDay(timed, tasks, selectedDate);
@@ -145,6 +160,7 @@ export function DayTimeline({
             const lane = getLaneLayout(laneByKey, key);
             const laneStyle = laneHorizontalStyle(lane.column, lane.columnCount, "day");
             const obj = objectiveLabels(event.objective_ids ?? []);
+            const activityCount = linkedActivityCountByEvent.get(event.id) ?? 0;
             const timeLabel = new Date(event.start_at).toLocaleTimeString(undefined, {
               hour: "numeric",
               minute: "2-digit",
@@ -175,6 +191,11 @@ export function DayTimeline({
                       <span className="tabular-nums">{timeLabel}</span> {event.title}
                     </span>
                     {obj && <div className="truncate font-sans opacity-80">{obj}</div>}
+                    {activityCount > 0 && (
+                      <div className="truncate font-sans text-[11px] opacity-80">
+                        {activityCount} {activityCount === 1 ? "activity" : "activities"}
+                      </div>
+                    )}
                   </div>
                   <button
                     type="button"

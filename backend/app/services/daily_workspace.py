@@ -6,10 +6,12 @@ from app.constants.domains import domain_excludes_neglect, event_counts_toward_d
 from app.models.domain import Domain
 from app.models.objective import Objective
 from app.schemas.daily_workspace import (
+    BundledBlockItem,
     DailyWorkspaceRead,
     DomainCoverageItem,
     ObjectiveActivityItem,
 )
+from app.schemas.event import EventRead
 from app.services.events_list import list_events_in_range
 from app.services.tasks_list import tasks_for_daily_workspace
 
@@ -37,10 +39,67 @@ def _event_minutes_for_occurrence(
     return int((clip_end - clip_start).total_seconds() / 60.0)
 
 
+def _is_timed_event(start_at: datetime, end_at: datetime) -> bool:
+    if start_at.hour == 0 and start_at.minute == 0 and end_at.hour == 23 and end_at.minute >= 59:
+        return False
+    return True
+
+
+def _standalone_tasks(tasks: list) -> list:
+    return [t for t in tasks if t.event_id is None]
+
+
+def _build_bundled_blocks(
+    events: list[EventRead],
+    *,
+    today_tasks: list,
+    overdue_tasks: list,
+    completed_tasks: list,
+    note_date: date,
+) -> list[BundledBlockItem]:
+    by_event: dict[int, list] = {}
+    for task in (*today_tasks, *overdue_tasks, *completed_tasks):
+        if task.event_id is None:
+            continue
+        if task.planned_for != note_date:
+            continue
+        by_event.setdefault(task.event_id, []).append(task)
+
+    blocks: list[BundledBlockItem] = []
+    for ev in events:
+        if not _is_timed_event(ev.start_at, ev.end_at):
+            continue
+        tasks = by_event.get(ev.id)
+        if not tasks:
+            continue
+        tasks.sort(key=lambda t: (t.status != "active", t.name, t.id))
+        blocks.append(
+            BundledBlockItem(
+                event_id=ev.id,
+                title=ev.title,
+                start_at=ev.start_at,
+                end_at=ev.end_at,
+                domain_id=ev.domain_id,
+                tasks=tasks,
+            )
+        )
+    blocks.sort(key=lambda b: b.start_at)
+    return blocks
+
+
 def build_daily_workspace(db: Session, user_id: int, note_date: date) -> DailyWorkspaceRead:
     day_start, day_end = _day_bounds(note_date)
     today_tasks, overdue_tasks, completed_tasks = tasks_for_daily_workspace(db, user_id, note_date)
     events = list_events_in_range(db, user_id, day_start, day_end)
+    bundled_blocks = _build_bundled_blocks(
+        events,
+        today_tasks=today_tasks,
+        overdue_tasks=overdue_tasks,
+        completed_tasks=completed_tasks,
+        note_date=note_date,
+    )
+    flat_today = _standalone_tasks(today_tasks)
+    flat_overdue = _standalone_tasks(overdue_tasks)
 
     domains = db.query(Domain).filter(Domain.user_id == user_id).order_by(Domain.name).all()
     domain_coverage: list[DomainCoverageItem] = []
@@ -54,7 +113,7 @@ def build_daily_workspace(db: Session, user_id: int, note_date: date) -> DailyWo
             event_minutes += _event_minutes_for_occurrence(
                 ev.start_at, ev.end_at, day_start, day_end
             )
-        domain_today = [t for t in today_tasks if t.domain_id == domain.id]
+        domain_today = [t for t in flat_today if t.domain_id == domain.id]
         task_count = len(domain_today)
         task_minutes = sum(t.estimated_duration_minutes or 0 for t in domain_today)
         domain_coverage.append(
@@ -111,9 +170,10 @@ def build_daily_workspace(db: Session, user_id: int, note_date: date) -> DailyWo
 
     return DailyWorkspaceRead(
         date=note_date,
-        today=today_tasks,
-        overdue=overdue_tasks,
+        today=flat_today,
+        overdue=flat_overdue,
         completed=completed_tasks,
+        bundled_blocks=bundled_blocks,
         domain_coverage=domain_coverage,
         objective_activity=objective_activity,
     )

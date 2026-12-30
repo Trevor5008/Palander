@@ -1,4 +1,4 @@
-from datetime import date
+from datetime import date, datetime
 
 from pydantic import BaseModel
 
@@ -23,10 +23,20 @@ class ObjectiveActivityItem(BaseModel):
     scheduled_event_minutes: int = 0
 
 
+class BundledBlockItem(BaseModel):
+    event_id: int
+    title: str
+    start_at: datetime
+    end_at: datetime
+    domain_id: int
+    tasks: list[TaskRead]
+
+
 class DailyWorkspaceRead(BaseModel):
     date: date
     today: list[TaskRead]
     overdue: list[TaskRead]
     completed: list[TaskRead]
+    bundled_blocks: list[BundledBlockItem] = []
     domain_coverage: list[DomainCoverageItem]
     objective_activity: list[ObjectiveActivityItem]

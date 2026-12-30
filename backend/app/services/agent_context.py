@@ -13,6 +13,7 @@ from app.models.event import Event
 from app.models.objective import Objective
 from app.schemas.agent_context import (
     AgentContextSnapshot,
+    BundledTaskSnapshot,
     ContextDomainItem,
     ContextEventItem,
     ContextLimitsInfo,
@@ -25,6 +26,7 @@ from app.schemas.agent_context import (
     SleepContextSnapshot,
     WorkspaceTaskBucket,
 )
+from app.services.event_linked_tasks import tasks_by_event_id
 from app.schemas.task import TaskRead
 from app.services.domain_telemetry import build_domain_activity_list
 from app.services.events_list import list_events_in_range
@@ -60,6 +62,7 @@ def _task_read_to_context_item(
         workspace_bucket=bucket,
         is_recurring=task.is_recurring,
         occurrence_date=task.occurrence_date,
+        event_id=task.event_id,
     )
 
 
@@ -179,6 +182,8 @@ def _compute_free_runway_windows(
             busy.append((max(start, day_start), min(end, day_end)))
 
         for task in tasks:
+            if task.event_id is not None:
+                continue
             if task.estimated_duration_minutes is None or task.estimated_duration_minutes <= 0:
                 continue
             due_local = _to_local_naive(task.due_at, tz)
@@ -317,6 +322,21 @@ def assemble_agent_context(
         for row in db.query(Event).filter(Event.id.in_(event_ids)):
             buffer_by_id[row.id] = row
 
+    linked_by_event = tasks_by_event_id(db, user_id, list(event_ids))
+
+    def _linked_snapshots(event_id: int) -> list[BundledTaskSnapshot]:
+        return [
+            BundledTaskSnapshot(
+                id=row.id,
+                name=row.name,
+                status=row.status,
+                objective_id=row.objective_id,
+                estimated_duration_minutes=row.estimated_duration_minutes,
+            )
+            for row in linked_by_event.get(event_id, [])
+            if row.status != "cancelled"
+        ]
+
     event_items_all: list[ContextEventItem] = []
     for ev in event_reads:
         if not _is_timed_event(ev.start_at, ev.end_at):
@@ -334,6 +354,7 @@ def assemble_agent_context(
                 buffer_after_mins=meta.buffer_after_mins if meta else 0,
                 objective_ids=list(ev.objective_ids),
                 occurrence_start_at=ev.occurrence_start_at,
+                linked_tasks=_linked_snapshots(ev.id),
             )
         )
     event_items, events_truncated = _prioritize_events(

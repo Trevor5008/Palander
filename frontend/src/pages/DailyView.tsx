@@ -176,6 +176,7 @@ export function DailyView() {
             selectedDate={selectedDate}
             events={events}
             tasks={timedTasks}
+            bundleTasks={tasks}
             domains={domains}
             objectivesById={objectivesById}
             onEditEvent={openEditEvent}
@@ -225,6 +226,7 @@ export function DailyView() {
                 domainsById={domainsById}
                 objectivesById={objectivesById}
                 onChanged={handleChanged}
+                onEditEvent={openEditEvent}
               />
             </div>
           </div>

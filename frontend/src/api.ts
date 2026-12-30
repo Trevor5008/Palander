@@ -1,6 +1,7 @@
 import type {
   DomainRead,
   EventCreate,
+  EventDetailRead,
   EventRead,
   EventUpdate,
   RecurrenceEditScope,
@@ -142,7 +143,7 @@ export async function fetchEvents(start: string, end: string): Promise<EventRead
   return request(`/events?${params}`);
 }
 
-export async function fetchEvent(id: number): Promise<EventRead> {
+export async function fetchEvent(id: number): Promise<EventDetailRead> {
   return request(`/events/${id}`);
 }
 

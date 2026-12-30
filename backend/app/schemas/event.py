@@ -6,6 +6,7 @@ from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 from app.constants.domains import ALLOWED_BLOCK_KINDS
 from app.recurrence.rrule_build import validate_rrule_scope
+from app.schemas.task import TaskRead
 
 
 class EventWriteBase(BaseModel):
@@ -126,6 +127,10 @@ class EventRead(EventWriteBase):
     occurrence_start_at: datetime | None = None
 
     model_config = ConfigDict(from_attributes=True)
+
+
+class EventDetailRead(EventRead):
+    linked_tasks: list[TaskRead] = Field(default_factory=list)
 
 
 def validate_event_time_range(start_at: datetime, end_at: datetime) -> None:

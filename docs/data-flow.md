@@ -123,6 +123,9 @@ sequenceDiagram
 | `domain` (slug) | `domain_id` | `domain_id` (required) |
 | objectives | `objective_ids` (multi) | `objective_id` (optional, single) |
 | `linkedEventId` | — | `event_id` |
+| bundled checklist (event edit) | — | multiple `task` rows with same `event_id` |
+
+**Bundled time blocks:** One timed `event` is the container; several `task` rows with `event_id` set are checklist activities inside that block (untimed `due_at` on the block’s day). They appear in `GET /daily-workspace` `bundled_blocks`, not in flat `today`/`overdue`. Pal may stage one `event` CREATE plus several `task` CREATE ops with `event_id` set to the event’s `client_ref` when the user describes multiple activities in the **same** interval; separate intervals still get one event per block.
 
 ## Daily execution (0.11+)
 
@@ -140,6 +143,8 @@ sequenceDiagram
   API-->>DailyView: structured sections
   DailyView->>API: PATCH /tasks/{id} complete / reschedule
 ```
+
+**UI (0.13+):** `DailyExecutionPane` includes a **Time blocks** section for `bundled_blocks` (nested checklist tasks) plus flat **Today** / **Overdue**. Event-linked tasks are hidden from timeline lanes; the parent event shows an activity count.
 
 **UI (0.13):** `DailyExecutionPane` renders API sections in block order inside a bounded scroll area. **Completed today** is collapsed until expanded. **Overdue** shows the first 10 rows, then **Show more** (client-side pagination; full list still comes from `GET /daily-workspace`). Recurring task rows may include `occurrence_date` and scope parameters on PATCH.
 
