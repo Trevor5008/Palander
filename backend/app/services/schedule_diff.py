@@ -80,6 +80,7 @@ def snapshot_event(event: Event | None) -> dict[str, Any] | None:
         "recurrence_until": event.recurrence_until,
         "buffer_before_mins": event.buffer_before_mins,
         "buffer_after_mins": event.buffer_after_mins,
+        "block_kind": event.block_kind,
         "domain_id": event.domain_id,
         "objective_ids": objective_ids_for_event(event),
     }
@@ -392,6 +393,7 @@ def commit_schedule_diff(
                 recurrence_until=data.recurrence_until,
                 buffer_before_mins=data.buffer_before_mins,
                 buffer_after_mins=data.buffer_after_mins,
+                block_kind=data.block_kind,
                 domain_id=data.domain_id,
                 user_id=user_id,
             )

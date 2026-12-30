@@ -44,6 +44,7 @@ def _event_to_read(event: Event) -> EventRead:
         rrule=event.rrule,
         timezone=event.timezone,
         recurrence_until=event.recurrence_until,
+        block_kind=event.block_kind,
         domain_id=event.domain_id,
         objective_ids=objective_ids_for_event(event),
         series_id=None,

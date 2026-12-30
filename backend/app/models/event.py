@@ -31,6 +31,7 @@ class Event(Base):
     recurrence_until: Mapped[datetime | None] = mapped_column(nullable=True)
     buffer_before_mins: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
     buffer_after_mins: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    block_kind: Mapped[str | None] = mapped_column(String(32), nullable=True)
 
     domain_id: Mapped[int] = mapped_column(ForeignKey("domains.id"))
     user_id: Mapped[int] = mapped_column(ForeignKey("users.id"))

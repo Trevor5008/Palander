@@ -15,6 +15,14 @@ const DOMAIN_COLORS: Record<string, DomainColorClasses> = {
     chip: `${PILL_BASE} border-l-domain-fitness-accent bg-domain-fitness-fill text-domain-fitness-text`,
     block: `${PILL_BASE} border border-border border-l-domain-fitness-accent bg-domain-fitness-fill text-domain-fitness-text`,
   },
+  health: {
+    chip: `${PILL_BASE} border-l-domain-health-accent bg-domain-health-fill text-domain-health-text`,
+    block: `${PILL_BASE} border border-border border-l-domain-health-accent bg-domain-health-fill text-domain-health-text`,
+  },
+  life: {
+    chip: `${PILL_BASE} border-l-domain-other-accent bg-domain-other-fill text-domain-other-text`,
+    block: `${PILL_BASE} border border-border border-l-domain-other-accent bg-domain-other-fill text-domain-other-text`,
+  },
   finances: {
     chip: `${PILL_BASE} border-l-domain-finances-accent bg-domain-finances-fill text-domain-finances-text`,
     block: `${PILL_BASE} border border-border border-l-domain-finances-accent bg-domain-finances-fill text-domain-finances-text`,
@@ -33,7 +41,11 @@ const FALLBACK: DomainColorClasses = {
 export const COMPLETED_ENTRY_CLASSES = "opacity-45 line-through";
 
 export function getDomainClasses(domainName: string): DomainColorClasses {
-  return DOMAIN_COLORS[domainName.toLowerCase()] ?? FALLBACK;
+  const key = domainName.toLowerCase();
+  if (key === "fitness") {
+    return DOMAIN_COLORS.health;
+  }
+  return DOMAIN_COLORS[key] ?? FALLBACK;
 }
 
 export function getDomainClassesById(
@@ -48,12 +60,18 @@ export function getDomainClassesById(
 const DOT_BY_KEY: Record<string, string> = {
   career: "bg-domain-career-accent",
   fitness: "bg-domain-fitness-accent",
+  health: "bg-domain-health-accent",
+  life: "bg-domain-other-accent",
   finances: "bg-domain-finances-accent",
   school: "bg-domain-school-accent",
 };
 
 export function domainDotClass(domainName: string): string {
-  return DOT_BY_KEY[domainName.toLowerCase()] ?? "bg-domain-other-accent";
+  const key = domainName.toLowerCase();
+  if (key === "fitness") {
+    return DOT_BY_KEY.health;
+  }
+  return DOT_BY_KEY[key] ?? "bg-domain-other-accent";
 }
 
 export function domainDotClassById(

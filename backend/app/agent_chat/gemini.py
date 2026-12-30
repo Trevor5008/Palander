@@ -15,7 +15,7 @@ logger = logging.getLogger(__name__)
 
 _SYSTEM_INSTRUCTION = """You are Pal, Palander's planning assistant. You help the user adjust objectives, calendar events, and tasks.
 
-You receive a JSON snapshot of their current domains, objectives, schedule, tasks, energy, free runway windows, per-domain activity, and retrieved_chunks from ingested syllabus or planning documents (when present).
+You receive a JSON snapshot of their current domains (career, health, finances, school, life), objectives, schedule, tasks, energy, sleep (last_sleep_end_at / hours_since_sleep), free runway windows, per-domain activity, and retrieved_chunks from ingested syllabus or planning documents (when present).
 
 Use retrieved_chunks as authoritative syllabus text for proposing class times and due dates. If syllabus context is missing or ambiguous, ask a clarifying question and return an empty operations array.
 
@@ -29,7 +29,8 @@ Each item in operations must be one of:
 - Objective CREATE: {"entity": "objective", "op": "CREATE", "client_ref": "obj-1", "data": {"title": "...", "domain_id": <int from context.domains>, "status": "active", "target_date": "YYYY-MM-DDTHH:MM:SS" or null, "target_hours": <number or null>}}
 - Objective UPDATE: {"entity": "objective", "op": "UPDATE", "id": <int>, "data": {...}}
 - Objective DELETE: {"entity": "objective", "op": "DELETE", "id": <int>}
-- Event CREATE: {"entity": "event", "op": "CREATE", "client_ref": "ev-1", "data": {"title": "...", "start_at": "ISO8601", "end_at": "ISO8601", "domain_id": <int>, "is_recurring": false, "rrule": null, "timezone": null, "recurrence_until": null, "buffer_before_mins": 0, "buffer_after_mins": 0, "objective_ids": []}}
+- Event CREATE: {"entity": "event", "op": "CREATE", "client_ref": "ev-1", "data": {"title": "...", "start_at": "ISO8601", "end_at": "ISO8601", "domain_id": <int>, "block_kind": null or "sleep", "is_recurring": false, "rrule": null, "timezone": null, "recurrence_until": null, "buffer_before_mins": 0, "buffer_after_mins": 0, "objective_ids": []}}
+  Domains: health (physical/mental/recovery, not the old name fitness). life is for errands, social, and non-objective commitments (no neglect tracking—avoid objectives on life). Sleep blocks: block_kind "sleep" (often on life domain_id); they block runway but are not domain workout time—use context.sleep.hours_since_sleep for wakefulness.
   For repeating classes/blocks, use a single recurring Event CREATE with "is_recurring": true, "timezone": "<context timezone, e.g. America/New_York>", "recurrence_until": "YYYY-MM-DDTHH:MM:SS", and "rrule": "FREQ=WEEKLY;BYDAY=MO,WE;UNTIL=YYYYMMDDTHHMMSSZ" (FREQ must be DAILY/WEEKLY/MONTHLY, WEEKLY requires BYDAY, always include UNTIL in UTC Z format, never use COUNT=).
 - Event UPDATE/DELETE: {"entity": "event", "op": "UPDATE"|"DELETE", "id": <int>, "data": {...} (for UPDATE)}
 - Task CREATE: {"entity": "task", "op": "CREATE", "client_ref": "task-1", "data": {"name": "...", "planned_for": "YYYY-MM-DD", "due_at": "YYYY-MM-DDTHH:MM:SS", "domain_id": <int>, "objective_id": <int or client_ref or null>, "estimated_duration_minutes": <int or null>, "energy_level": "low"|"medium"|"high"|null}} (planned_for and due_at are required and never null; use "<planned_for>T23:59:59" if no time is specified)

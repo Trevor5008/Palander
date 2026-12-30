@@ -1,4 +1,4 @@
-from sqlalchemy import String, ForeignKey
+from sqlalchemy import Boolean, String, ForeignKey
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 from app.database import Base
 from typing import TYPE_CHECKING
@@ -19,6 +19,7 @@ class Domain(Base):
 
     # Domain Name
     name: Mapped[str] = mapped_column(String(100), nullable=False)
+    exclude_from_neglect: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
 
     # User Foreign Key
     user_id: Mapped[int] = mapped_column(ForeignKey("users.id"), nullable=False)

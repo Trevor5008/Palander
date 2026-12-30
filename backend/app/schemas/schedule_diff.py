@@ -79,6 +79,7 @@ class EventDiffCreate(BaseModel):
     recurrence_until: datetime | None = None
     buffer_before_mins: int = Field(default=0, ge=0)
     buffer_after_mins: int = Field(default=0, ge=0)
+    block_kind: str | None = Field(None, max_length=32)
     domain_id: int
     objective_ids: list[EntityRef] = Field(default_factory=list)
 
@@ -99,6 +100,17 @@ class EventDiffCreate(BaseModel):
             ZoneInfo(value)
         except ZoneInfoNotFoundError as exc:
             raise ValueError("timezone must be a valid IANA name") from exc
+        return value
+
+    @field_validator("block_kind")
+    @classmethod
+    def validate_block_kind(cls, value: str | None) -> str | None:
+        from app.constants.domains import ALLOWED_BLOCK_KINDS
+
+        if value is None:
+            return value
+        if value not in ALLOWED_BLOCK_KINDS:
+            raise ValueError(f"block_kind must be one of: {', '.join(sorted(ALLOWED_BLOCK_KINDS))}")
         return value
 
     @model_validator(mode="after")
@@ -131,6 +143,7 @@ class EventDiffUpdate(BaseModel):
     recurrence_until: datetime | None = None
     buffer_before_mins: int | None = Field(None, ge=0)
     buffer_after_mins: int | None = Field(None, ge=0)
+    block_kind: str | None = Field(None, max_length=32)
     domain_id: int | None = None
     objective_ids: list[EntityRef] | None = None
 
@@ -143,6 +156,17 @@ class EventDiffUpdate(BaseModel):
         if not stripped:
             raise ValueError("title must not be empty")
         return stripped
+
+    @field_validator("block_kind")
+    @classmethod
+    def validate_block_kind(cls, value: str | None) -> str | None:
+        from app.constants.domains import ALLOWED_BLOCK_KINDS
+
+        if value is None:
+            return value
+        if value not in ALLOWED_BLOCK_KINDS:
+            raise ValueError(f"block_kind must be one of: {', '.join(sorted(ALLOWED_BLOCK_KINDS))}")
+        return value
 
     @field_validator("timezone")
     @classmethod

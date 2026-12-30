@@ -106,6 +106,7 @@ export function EventModal({
   const [recurrenceWeekdays, setRecurrenceWeekdays] = useState<WeekdayCode[]>(["MO"]);
   const [recurrenceUntil, setRecurrenceUntil] = useState(() => formatDateForInput(defaultDate));
   const [timezone, setTimezone] = useState(() => defaultTimezone());
+  const [blockKind, setBlockKind] = useState<"" | "sleep">("");
   const [linkedEventId, setLinkedEventId] = useState("");
   const [domains, setDomains] = useState<DomainRead[]>([]);
   const [objectivesForDomain, setObjectivesForDomain] = useState<ObjectiveRead[]>([]);
@@ -189,6 +190,7 @@ export function EventModal({
       setRecurrenceWeekdays(form.recurrenceWeekdays);
       setRecurrenceUntil(form.recurrenceUntil);
       setTimezone(form.timezone);
+      setBlockKind(form.blockKind);
       setLinkedEventId("");
       setEditScope(editEvent.occurrence_start_at ? "occurrence" : "series");
       return;
@@ -247,6 +249,7 @@ export function EventModal({
     setRecurrenceWeekdays(["MO"]);
     setRecurrenceUntil(day);
     setTimezone(defaultTimezone());
+    setBlockKind("");
     setLinkedEventId("");
   }, [showAddEventModal, defaultDate, editEvent, editTask, domains]);
 
@@ -302,6 +305,7 @@ export function EventModal({
           recurrenceWeekdays,
           recurrenceUntil,
           timezone,
+          blockKind,
         };
         const rangeError = validateEventFormRange(form);
         if (rangeError) {
@@ -452,6 +456,30 @@ export function EventModal({
           )}
 
           <div className="space-y-3 text-sm">
+            {entryType === "event" && (
+              <div>
+                <label htmlFor="blockKind" className="mb-1 block text-text-muted">
+                  Block type
+                </label>
+                <select
+                  id="blockKind"
+                  value={blockKind}
+                  onChange={(e) => {
+                    const next = e.target.value as "" | "sleep";
+                    setBlockKind(next);
+                    if (next === "sleep") {
+                      setDomain("life");
+                      setObjectiveIds([]);
+                    }
+                  }}
+                  className="w-full rounded-md border border-border px-3 py-2"
+                >
+                  <option value="">Scheduled block</option>
+                  <option value="sleep">Sleep</option>
+                </select>
+              </div>
+            )}
+
             <div>
               <label htmlFor="domain" className="mb-1 block text-text-muted">
                 Domain

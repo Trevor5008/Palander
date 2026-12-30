@@ -25,7 +25,9 @@ function baseEvent(overrides: Partial<EventRead> & Pick<EventRead, "id" | "title
   };
 }
 
-const domains: DomainRead[] = [{ id: 1, name: "School", user_id: 1 }];
+const domains: DomainRead[] = [
+  { id: 1, name: "School", user_id: 1, exclude_from_neglect: false },
+];
 
 describe("DayTimeline overlap lanes", () => {
   beforeEach(() => {

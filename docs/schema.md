@@ -1,6 +1,6 @@
 # Database schema (PostgreSQL)
 
-Canonical entity-relationship reference for Palander **interim sprint** (Alembic revision **010**). Source of truth: SQLAlchemy models in [`backend/app/models/`](../backend/app/models/) and migrations in [`backend/alembic/versions/`](../backend/alembic/versions/).
+Canonical entity-relationship reference for Palander **interim sprint** (through Alembic revision **014**). Source of truth: SQLAlchemy models in [`backend/app/models/`](../backend/app/models/) and migrations in [`backend/alembic/versions/`](../backend/alembic/versions/).
 
 ## Entity-relationship diagram
 
@@ -36,6 +36,7 @@ erDiagram
   domains {
     int id PK
     string name
+    bool exclude_from_neglect
     int user_id FK
   }
 
@@ -71,6 +72,7 @@ erDiagram
     datetime recurrence_until
     int buffer_before_mins
     int buffer_after_mins
+    string block_kind
     int domain_id FK
     int user_id FK
   }
@@ -128,6 +130,16 @@ erDiagram
     int event_id FK
   }
 ```
+
+## Domain slugs and neglect
+
+Per-user `domains.name` uses canonical slugs: `career`, `health`, `finances`, `school`, `life`. Revision **014** renames legacy `fitness` rows to `health` (same `id`, FKs unchanged) and inserts `life` for each user with `exclude_from_neglect = true`.
+
+`exclude_from_neglect` on `domains`: when true (only `life` today), neglect telemetry always reports `neglected: false` for that domain; daily objective-completion rollups skip objectives in that domain. Scheduled minutes and load still include the domain.
+
+## Event block kinds
+
+`events.block_kind` is optional. `NULL` means a normal timed block. The only app-defined value today is `sleep`. Sleep blocks remain busy intervals for runway scheduling but are excluded from per-domain scheduled-minute budgets and from “last activity” for neglect.
 
 ## Constraints (not shown in ER diagram)
 

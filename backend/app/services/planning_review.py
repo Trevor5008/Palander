@@ -37,9 +37,13 @@ def _week_bounds(week_start: date) -> tuple[datetime, datetime, date]:
 
 
 def _event_minutes_in_range(events: list, domain_id: int, range_start: datetime, range_end: datetime) -> int:
+    from app.constants.domains import event_counts_toward_domain_budget
+
     total = 0.0
     for ev in events:
         if ev.domain_id != domain_id:
+            continue
+        if not event_counts_toward_domain_budget(ev):
             continue
         start = ev.start_at
         end = ev.end_at

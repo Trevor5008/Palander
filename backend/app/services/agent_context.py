@@ -6,6 +6,7 @@ from zoneinfo import ZoneInfo
 from sqlalchemy.orm import Session
 
 from app.config import settings
+from app.constants.domains import BLOCK_KIND_SLEEP, CANONICAL_DOMAIN_SLUGS
 from app.models.domain import Domain
 from app.models.energy_log import EnergyLog
 from app.models.event import Event
@@ -21,6 +22,7 @@ from app.schemas.agent_context import (
     DomainRecentLoadSnapshot,
     LatestEnergySnapshot,
     RunwayWindowItem,
+    SleepContextSnapshot,
     WorkspaceTaskBucket,
 )
 from app.schemas.task import TaskRead
@@ -28,7 +30,6 @@ from app.services.domain_telemetry import build_domain_activity_list
 from app.services.events_list import list_events_in_range
 from app.services.tasks_list import list_tasks_in_range, tasks_for_daily_workspace
 
-CANONICAL_DOMAIN_SLUGS = frozenset({"career", "fitness", "finances", "school"})
 MAX_OBJECTIVES = 40
 MAX_EVENTS = 80
 MAX_TASKS = 80
@@ -115,6 +116,29 @@ def _to_local_naive(dt: datetime, tz: ZoneInfo) -> datetime:
     if dt.tzinfo is None:
         return dt
     return dt.astimezone(tz).replace(tzinfo=None)
+
+
+def _compute_sleep_snapshot(db: Session, user_id: int, now: datetime, tz: ZoneInfo) -> SleepContextSnapshot:
+    compare_now = _to_local_naive(now, tz)
+    range_start = compare_now - timedelta(days=30)
+    expanded = list_events_in_range(db, user_id, range_start, compare_now)
+
+    last_end_local: datetime | None = None
+    last_end_at: datetime | None = None
+    for ev in expanded:
+        if ev.block_kind != BLOCK_KIND_SLEEP:
+            continue
+        end_local = _to_local_naive(ev.end_at, tz)
+        if end_local > compare_now:
+            continue
+        if last_end_local is None or end_local > last_end_local:
+            last_end_local = end_local
+            last_end_at = ev.end_at
+
+    if last_end_local is None or last_end_at is None:
+        return SleepContextSnapshot()
+    hours = (compare_now - last_end_local).total_seconds() / 3600.0
+    return SleepContextSnapshot(last_sleep_end_at=last_end_at, hours_since_sleep=round(hours, 2))
 
 
 def _merge_intervals(intervals: list[tuple[datetime, datetime]]) -> list[tuple[datetime, datetime]]:
@@ -305,6 +329,7 @@ def assemble_agent_context(
                 start_at=ev.start_at,
                 end_at=ev.end_at,
                 domain_id=ev.domain_id,
+                block_kind=meta.block_kind if meta else ev.block_kind,
                 buffer_before_mins=meta.buffer_before_mins if meta else 0,
                 buffer_after_mins=meta.buffer_after_mins if meta else 0,
                 objective_ids=list(ev.objective_ids),
@@ -368,6 +393,7 @@ def assemble_agent_context(
         events=event_items,
         tasks=task_items,
         latest_energy=latest_energy,
+        sleep=_compute_sleep_snapshot(db, user_id, now, tz),
         free_runway_windows=runway,
         domain_activity=domain_activity,
         limits=ContextLimitsInfo(

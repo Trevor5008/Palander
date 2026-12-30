@@ -34,5 +34,6 @@ class DomainUpdate(BaseModel):
 class DomainRead(DomainWriteBase):
     id: int
     user_id: int
+    exclude_from_neglect: bool = False
 
     model_config = ConfigDict(from_attributes=True)

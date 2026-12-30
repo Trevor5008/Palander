@@ -4,6 +4,7 @@ from typing import Self
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
+from app.constants.domains import ALLOWED_BLOCK_KINDS
 from app.recurrence.rrule_build import validate_rrule_scope
 
 
@@ -15,8 +16,18 @@ class EventWriteBase(BaseModel):
     rrule: str | None = Field(None, max_length=255)
     timezone: str | None = Field(None, max_length=64)
     recurrence_until: datetime | None = None
+    block_kind: str | None = Field(None, max_length=32)
     domain_id: int
     objective_ids: list[int] = Field(default_factory=list)
+
+    @field_validator("block_kind")
+    @classmethod
+    def validate_block_kind(cls, value: str | None) -> str | None:
+        if value is None:
+            return value
+        if value not in ALLOWED_BLOCK_KINDS:
+            raise ValueError(f"block_kind must be one of: {', '.join(sorted(ALLOWED_BLOCK_KINDS))}")
+        return value
 
     @field_validator("title")
     @classmethod
@@ -73,8 +84,18 @@ class EventUpdate(BaseModel):
     recurrence_until: datetime | None = None
     buffer_before_mins: int | None = Field(None, ge=0)
     buffer_after_mins: int | None = Field(None, ge=0)
+    block_kind: str | None = Field(None, max_length=32)
     domain_id: int | None = None
     objective_ids: list[int] | None = None
+
+    @field_validator("block_kind")
+    @classmethod
+    def validate_block_kind(cls, value: str | None) -> str | None:
+        if value is None:
+            return value
+        if value not in ALLOWED_BLOCK_KINDS:
+            raise ValueError(f"block_kind must be one of: {', '.join(sorted(ALLOWED_BLOCK_KINDS))}")
+        return value
 
     @field_validator("title")
     @classmethod

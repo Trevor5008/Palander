@@ -28,10 +28,16 @@ class ContextEventItem(BaseModel):
     start_at: datetime
     end_at: datetime
     domain_id: int
+    block_kind: str | None = None
     buffer_before_mins: int = 0
     buffer_after_mins: int = 0
     objective_ids: list[int] = Field(default_factory=list)
     occurrence_start_at: datetime | None = None
+
+
+class SleepContextSnapshot(BaseModel):
+    last_sleep_end_at: datetime | None = None
+    hours_since_sleep: float | None = None
 
 
 class ContextTaskItem(BaseModel):
@@ -109,6 +115,7 @@ class AgentContextSnapshot(BaseModel):
     events: list[ContextEventItem]
     tasks: list[ContextTaskItem]
     latest_energy: LatestEnergySnapshot | None = None
+    sleep: SleepContextSnapshot | None = None
     free_runway_windows: list[RunwayWindowItem]
     domain_activity: list[DomainActivityItem]
     limits: ContextLimitsInfo
