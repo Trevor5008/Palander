@@ -2,6 +2,7 @@ from datetime import date, datetime, timedelta
 
 from sqlalchemy.orm import Session
 
+from app.constants.domains import domain_excludes_neglect, event_counts_toward_domain_budget
 from app.models.domain import Domain
 from app.models.objective import Objective
 from app.schemas.daily_workspace import (
@@ -48,6 +49,8 @@ def build_daily_workspace(db: Session, user_id: int, note_date: date) -> DailyWo
         for ev in events:
             if ev.domain_id != domain.id:
                 continue
+            if not event_counts_toward_domain_budget(ev):
+                continue
             event_minutes += _event_minutes_for_occurrence(
                 ev.start_at, ev.end_at, day_start, day_end
             )
@@ -64,6 +67,7 @@ def build_daily_workspace(db: Session, user_id: int, note_date: date) -> DailyWo
             )
         )
 
+    domain_by_id = {d.id: d for d in domains}
     objectives = (
         db.query(Objective)
         .filter(Objective.user_id == user_id, Objective.status.in_(("active", "paused")))
@@ -71,6 +75,9 @@ def build_daily_workspace(db: Session, user_id: int, note_date: date) -> DailyWo
     )
     objective_activity: list[ObjectiveActivityItem] = []
     for objective in objectives:
+        objective_domain = domain_by_id.get(objective.domain_id)
+        if objective_domain is not None and domain_excludes_neglect(objective_domain):
+            continue
         planned_count = sum(
             1
             for t in (*today_tasks, *completed_tasks)
@@ -81,6 +88,8 @@ def build_daily_workspace(db: Session, user_id: int, note_date: date) -> DailyWo
         event_minutes = 0
         for ev in events:
             if objective.id not in ev.objective_ids:
+                continue
+            if not event_counts_toward_domain_budget(ev):
                 continue
             event_count += 1
             event_minutes += _event_minutes_for_occurrence(

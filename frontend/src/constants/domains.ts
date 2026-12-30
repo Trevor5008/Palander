@@ -1,4 +1,4 @@
-export const DOMAINS = ["career", "fitness", "finances", "school"] as const;
+export const DOMAINS = ["career", "health", "finances", "school", "life"] as const;
 
 export type Domain = (typeof DOMAINS)[number];
 

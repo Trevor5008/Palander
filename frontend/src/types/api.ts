@@ -2,6 +2,7 @@ export type DomainRead = {
   id: number;
   name: string;
   user_id: number;
+  exclude_from_neglect: boolean;
 };
 
 export type EnergyTier = "low" | "medium" | "high";
@@ -44,6 +45,7 @@ export type EventRead = {
   rrule: string | null;
   timezone: string | null;
   recurrence_until: string | null;
+  block_kind?: string | null;
   domain_id: number;
   user_id: number;
   objective_ids: number[];

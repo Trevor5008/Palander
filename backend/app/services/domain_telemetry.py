@@ -4,6 +4,11 @@ from datetime import date, datetime, time, timedelta
 
 from sqlalchemy.orm import Session
 
+from app.constants.domains import (
+    BLOCK_KIND_SLEEP,
+    domain_excludes_neglect,
+    event_counts_toward_domain_budget,
+)
 from app.constants.telemetry import DOMAIN_NEGLECT_DAYS, DOMAIN_RECENT_LOAD_DAYS
 from app.models.domain import Domain
 from app.models.event import Event
@@ -31,6 +36,8 @@ def _event_minutes_in_range(
     total = 0.0
     for ev in events:
         if ev.domain_id != domain_id:
+            continue
+        if not event_counts_toward_domain_budget(ev):
             continue
         start = _naive(ev.start_at)
         end = _naive(ev.end_at)
@@ -65,7 +72,11 @@ def _last_completed_activity_at(
         if latest is None or touch > latest:
             latest = touch
 
-    for ev in db.query(Event).filter(Event.user_id == user_id, Event.domain_id == domain_id):
+    for ev in db.query(Event).filter(
+        Event.user_id == user_id,
+        Event.domain_id == domain_id,
+        (Event.block_kind.is_(None)) | (Event.block_kind != BLOCK_KIND_SLEEP),
+    ):
         end = _naive(ev.end_at)
         if end > now_naive:
             continue
@@ -131,13 +142,14 @@ def build_domain_activity_list(
             ),
         )
 
+        neglected = False if domain_excludes_neglect(domain) else _is_neglected(days_since)
         items.append(
             DomainActivityTelemetry(
                 domain_id=domain.id,
                 domain_name=domain.name,
                 days_since_last_completed_activity=days_since,
                 recent_load=recent_load,
-                neglected=_is_neglected(days_since),
+                neglected=neglected,
             )
         )
 

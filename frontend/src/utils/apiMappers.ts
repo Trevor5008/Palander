@@ -37,6 +37,7 @@ export type EventFormState = {
   recurrenceWeekdays: WeekdayCode[];
   recurrenceUntil: string;
   timezone: string;
+  blockKind: "" | "sleep";
 };
 
 export type TaskFormState = {
@@ -75,6 +76,8 @@ export function eventFormToCreate(form: EventFormState, domainId: number): Event
         end_at: combineDateAndTime(form.endDate, form.endTime),
       };
 
+  const block_kind = form.blockKind === "sleep" ? "sleep" : null;
+
   if (form.isRecurring) {
     const recurrence_until = `${form.recurrenceUntil}T23:59:00`;
     return {
@@ -90,6 +93,7 @@ export function eventFormToCreate(form: EventFormState, domainId: number): Event
       ),
       timezone: form.timezone,
       recurrence_until,
+      block_kind,
       domain_id: domainId,
       objective_ids: form.objectiveIds,
     };
@@ -103,6 +107,7 @@ export function eventFormToCreate(form: EventFormState, domainId: number): Event
     rrule: null,
     timezone: null,
     recurrence_until: null,
+    block_kind,
     domain_id: domainId,
     objective_ids: form.objectiveIds,
   };
@@ -203,6 +208,7 @@ export function eventReadToForm(event: EventRead, domains: DomainRead[]): EventF
       ? formatDateForInput(new Date(event.recurrence_until))
       : parseUntilDateFromRrule(event.rrule, formatDateForInput(start)),
     timezone: event.timezone ?? defaultTimezone(),
+    blockKind: event.block_kind === "sleep" ? "sleep" : "",
   };
 }
 
