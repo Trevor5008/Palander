@@ -64,6 +64,23 @@ describe("partitionTasksForDay", () => {
     expect(timedTasks.map((t) => t.id)).toEqual([2]);
   });
 
+  it("excludes event-linked tasks from timed lanes", () => {
+    const noon = new Date(2026, 9, 15, 12, 0, 0);
+    const { timedTasks } = partitionTasksForDay(
+      [
+        task({ id: 1, planned_for: "2026-10-15", due_at: noon.toISOString() }),
+        task({
+          id: 2,
+          planned_for: "2026-10-15",
+          due_at: noon.toISOString(),
+          event_id: 5,
+        }),
+      ],
+      day,
+    );
+    expect(timedTasks.map((t) => t.id)).toEqual([1]);
+  });
+
   it("excludes completed and event-linked from all-day band", () => {
     const eod = new Date(2026, 9, 15, 23, 59, 59);
     const { allDayTasks } = partitionTasksForDay(

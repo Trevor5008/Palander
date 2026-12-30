@@ -7,6 +7,7 @@ import {
   deleteEvent,
   deleteTask,
   fetchDomains,
+  fetchEvent,
   fetchEvents,
   fetchObjectives,
   updateEvent,
@@ -15,6 +16,7 @@ import {
 import { DOMAINS, formatDomainLabel, type Domain } from "../constants/domains";
 import type {
   DomainRead,
+  EventDetailRead,
   EventRead,
   ObjectiveRead,
   RecurrenceEditScope,
@@ -111,6 +113,9 @@ export function EventModal({
   const [domains, setDomains] = useState<DomainRead[]>([]);
   const [objectivesForDomain, setObjectivesForDomain] = useState<ObjectiveRead[]>([]);
   const [linkedEvents, setLinkedEvents] = useState<EventRead[]>([]);
+  const [bundledTasks, setBundledTasks] = useState<TaskRead[]>([]);
+  const [newActivityName, setNewActivityName] = useState("");
+  const [bundleBusy, setBundleBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const formSeedRef = useRef<string | null>(null);
@@ -151,6 +156,20 @@ export function EventModal({
       .then((rows) => setObjectivesForDomain(rows.filter((o) => o.status !== "cancelled")))
       .catch(() => setObjectivesForDomain([]));
   }, [showAddEventModal, domain, domains]);
+
+  const reloadBundledTasks = async (eventId: number) => {
+    const detail: EventDetailRead = await fetchEvent(eventId);
+    setBundledTasks(detail.linked_tasks);
+  };
+
+  useEffect(() => {
+    if (!showAddEventModal || !editEvent || editEvent.is_recurring) {
+      setBundledTasks([]);
+      setNewActivityName("");
+      return;
+    }
+    void reloadBundledTasks(editEvent.id).catch(() => setBundledTasks([]));
+  }, [showAddEventModal, editEvent?.id, editEvent?.is_recurring]);
 
   useEffect(() => {
     if (!showAddEventModal) {
@@ -257,6 +276,59 @@ export function EventModal({
     const match = domains.find((d) => d.name === domain);
     return match?.id ?? null;
   };
+
+  const handleAddBundledActivity = async () => {
+    const name = newActivityName.trim();
+    if (!name || !editEvent) return;
+    const domainId = resolveDomainId();
+    if (domainId === null) return;
+    setBundleBusy(true);
+    setError(null);
+    try {
+      const day = startDate;
+      await createTask({
+        name,
+        planned_for: day,
+        due_at: `${day}T00:00:00`,
+        status: "active",
+        is_recurring: false,
+        rrule: null,
+        timezone: null,
+        recurrence_until: null,
+        estimated_duration_minutes: null,
+        overdue_policy: "keep_overdue",
+        domain_id: domainId,
+        event_id: editEvent.id,
+        objective_id: null,
+        energy_level: null,
+      });
+      setNewActivityName("");
+      await reloadBundledTasks(editEvent.id);
+      onSaved?.();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Could not add activity");
+    } finally {
+      setBundleBusy(false);
+    }
+  };
+
+  const handleBundledTaskStatus = async (task: TaskRead, status: TaskStatus) => {
+    if (!editEvent) return;
+    setBundleBusy(true);
+    try {
+      const opts = task.occurrence_date
+        ? { scope: "occurrence" as const, occurrence_date: task.occurrence_date }
+        : undefined;
+      await updateTask(task.id, { status }, opts);
+      await reloadBundledTasks(editEvent.id);
+      onSaved?.();
+    } finally {
+      setBundleBusy(false);
+    }
+  };
+
+  const showBundledActivities =
+    entryType === "event" && Boolean(editEvent) && !editEvent?.is_recurring;
 
   const handleSave = async (category: EntryType) => {
     if (!title.trim()) {
@@ -551,6 +623,68 @@ export function EventModal({
                 </select>
               )}
             </div>
+
+            {showBundledActivities && (
+              <div className="space-y-2 rounded-md border border-border p-3">
+                <p className="text-xs font-medium text-text">Activities in this block</p>
+                {bundledTasks.length === 0 ? (
+                  <p className="text-xs text-text-muted">No checklist items yet</p>
+                ) : (
+                  <ul className="space-y-1">
+                    {bundledTasks.map((task) => (
+                      <li
+                        key={`${task.id}-${task.occurrence_date ?? ""}`}
+                        className="flex items-center justify-between gap-2 text-xs"
+                      >
+                        <span
+                          className={
+                            task.status === "completed" ? "line-through opacity-60" : ""
+                          }
+                        >
+                          {task.name}
+                        </span>
+                        {task.status === "active" ? (
+                          <button
+                            type="button"
+                            disabled={bundleBusy}
+                            onClick={() => handleBundledTaskStatus(task, "completed")}
+                            className="shrink-0 rounded border border-today/50 px-1.5 py-0.5 text-today hover:bg-today/10 disabled:opacity-50"
+                          >
+                            Done
+                          </button>
+                        ) : (
+                          <button
+                            type="button"
+                            disabled={bundleBusy}
+                            onClick={() => handleBundledTaskStatus(task, "active")}
+                            className="shrink-0 rounded border border-border px-1.5 py-0.5 hover:bg-surface disabled:opacity-50"
+                          >
+                            Undo
+                          </button>
+                        )}
+                      </li>
+                    ))}
+                  </ul>
+                )}
+                <div className="flex gap-2">
+                  <input
+                    type="text"
+                    value={newActivityName}
+                    onChange={(e) => setNewActivityName(e.target.value)}
+                    placeholder="Add activity…"
+                    className="min-w-0 flex-1 rounded-md border border-border px-2 py-1.5 text-sm"
+                  />
+                  <button
+                    type="button"
+                    disabled={bundleBusy || !newActivityName.trim()}
+                    onClick={() => void handleAddBundledActivity()}
+                    className="shrink-0 rounded border border-border px-2 py-1.5 text-sm hover:bg-surface disabled:opacity-50"
+                  >
+                    Add
+                  </button>
+                </div>
+              </div>
+            )}
 
             {entryType === "event" ? (
               <div className="grid grid-cols-2 gap-3">

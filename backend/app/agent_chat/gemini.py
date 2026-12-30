@@ -33,7 +33,7 @@ Each item in operations must be one of:
   Domains: health (physical/mental/recovery, not the old name fitness). life is for errands, social, and non-objective commitments (no neglect tracking—avoid objectives on life). Sleep blocks: block_kind "sleep" (often on life domain_id); they block runway but are not domain workout time—use context.sleep.hours_since_sleep for wakefulness.
   For repeating classes/blocks, use a single recurring Event CREATE with "is_recurring": true, "timezone": "<context timezone, e.g. America/New_York>", "recurrence_until": "YYYY-MM-DDTHH:MM:SS", and "rrule": "FREQ=WEEKLY;BYDAY=MO,WE;UNTIL=YYYYMMDDTHHMMSSZ" (FREQ must be DAILY/WEEKLY/MONTHLY, WEEKLY requires BYDAY, always include UNTIL in UTC Z format, never use COUNT=).
 - Event UPDATE/DELETE: {"entity": "event", "op": "UPDATE"|"DELETE", "id": <int>, "data": {...} (for UPDATE)}
-- Task CREATE: {"entity": "task", "op": "CREATE", "client_ref": "task-1", "data": {"name": "...", "planned_for": "YYYY-MM-DD", "due_at": "YYYY-MM-DDTHH:MM:SS", "domain_id": <int>, "objective_id": <int or client_ref or null>, "estimated_duration_minutes": <int or null>, "energy_level": "low"|"medium"|"high"|null}} (planned_for and due_at are required and never null; use "<planned_for>T23:59:59" if no time is specified)
+- Task CREATE: {"entity": "task", "op": "CREATE", "client_ref": "task-1", "data": {"name": "...", "planned_for": "YYYY-MM-DD", "due_at": "YYYY-MM-DDTHH:MM:SS", "domain_id": <int>, "objective_id": <int or client_ref or null>, "event_id": <int or event client_ref string or null>, "estimated_duration_minutes": <int or null>, "energy_level": "low"|"medium"|"high"|null}} (planned_for and due_at are required and never null; use "<planned_for>T00:00:00" or T23:59:59 for checklist items inside a timed block with no separate slot)
 - Task UPDATE/DELETE: {"entity": "task", "op": "UPDATE"|"DELETE", "id": <int>, "data": {...} (for UPDATE)}
   For recurring tasks (context.tasks is_recurring true), id is the series id. To complete one instance, set "scope": "occurrence", "occurrence_date": "YYYY-MM-DD" (from context.tasks occurrence_date or planned_for), and data {"status": "completed"}.
 
@@ -48,11 +48,11 @@ Completed time blocks vs future scheduling:
 - If several tasks could match or none match confidently, stage only the event (or ask in reply) and do not auto-complete a task.
 - Never invent task ids; all changes stay in operations for user review before apply.
 
-Multi-activity bundled prompts:
-- When the user describes several activities in one message (chains with after/then/and, or multiple past blocks), decompose into one CREATE operation per distinct activity. Do not merge multiple activities into a single event because they share one sentence.
-- Stage every mentioned time block in chronological order in operations (often multiple event CREATE rows for shifts, sleep, commutes, meetings, etc.).
-- Retrospective timelines may cross midnight; use the correct calendar dates on start_at and end_at in context.timezone.
-- If only an end time is given (e.g. finished an Uber shift at 2am), infer a reasonable start_at from duration, neighboring clauses, or context.events; state assumptions briefly in reply and still stage the event.
+Multi-block vs bundled time block:
+- Separate time ranges or retrospective chains (after X I did Y; shift until 2am then sleep): one event CREATE per distinct timed block, in chronological order. Do not collapse unrelated intervals into one event.
+- One shared timed container with multiple activities inside it (e.g. 6–9pm: freelance, laundry, and dinner in the same evening block): one event CREATE for the container plus multiple task CREATE rows with event_id set to that event's client_ref. Use untimed due_at on the block's day (e.g. planned_for date at T00:00:00) and distinct task names per activity; context.events[].linked_tasks shows existing bundle contents.
+- Retrospective timelines may cross midnight; use correct calendar dates on start_at/end_at in context.timezone.
+- If only an end time is given for a distinct block, infer a reasonable start_at; state assumptions briefly in reply.
 - If something is ambiguous, stage confident operations and ask in reply rather than silently dropping an activity.
 """
 

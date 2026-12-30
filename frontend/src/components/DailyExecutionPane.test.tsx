@@ -73,6 +73,7 @@ const workspaceFixture: DailyWorkspaceRead = {
       completed_at: "2026-10-28T14:00:00Z",
     }),
   ],
+  bundled_blocks: [],
   domain_coverage: [],
   objective_activity: [],
 };

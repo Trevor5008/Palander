@@ -18,6 +18,12 @@ export function isAllDayBandEligible(task: TaskRead): boolean {
   return true;
 }
 
+/** Bundled sub-activities render inside the parent event, not as timeline lanes. */
+export function isTimelineLaneEligible(task: TaskRead): boolean {
+  if (task.event_id != null) return false;
+  return true;
+}
+
 /** Untimed tasks hidden from the default ALL DAY band (completed, cancelled, event-linked). */
 export function allDayBandExcludedTasks(tasks: TaskRead[], day: Date): TaskRead[] {
   const excluded: TaskRead[] = [];
@@ -42,7 +48,7 @@ export function partitionTasksForDay(
       if (isAllDayBandEligible(task)) {
         allDayTasks.push(task);
       }
-    } else {
+    } else if (isTimelineLaneEligible(task)) {
       timedTasks.push(task);
     }
   }

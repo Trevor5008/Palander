@@ -8,11 +8,13 @@ from app.database import get_db
 from app.models.event import Event
 from app.schemas.event import (
     EventCreate,
+    EventDetailRead,
     EventRead,
     EventUpdate,
     validate_event_recurrence_state,
     validate_event_time_range,
 )
+from app.services.event_linked_tasks import linked_tasks_for_event
 from app.services.events_list import list_events_in_range
 from app.services.link_validation import validate_domain_and_objectives
 from app.services.objective_links import objective_ids_for_event, set_event_objectives
@@ -80,14 +82,16 @@ def list_events(
     return list_events_in_range(db, user_id, start, end)
 
 
-@router.get("/{event_id}", response_model=EventRead)
+@router.get("/{event_id}", response_model=EventDetailRead)
 def get_event(
     event_id: int,
     user_id: int = Depends(get_current_user_id),
     db: Session = Depends(get_db),
 ):
     event = _get_event_or_404(db, event_id, user_id)
-    return _event_to_read(event)
+    base = _event_to_read(event)
+    linked = linked_tasks_for_event(db, user_id, event)
+    return EventDetailRead(**base.model_dump(), linked_tasks=linked)
 
 
 @router.patch("/{event_id}", response_model=EventRead)

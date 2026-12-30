@@ -137,6 +137,12 @@ Per-user `domains.name` uses canonical slugs: `career`, `health`, `finances`, `s
 
 `exclude_from_neglect` on `domains`: when true (only `life` today), neglect telemetry always reports `neglected: false` for that domain; daily objective-completion rollups skip objectives in that domain. Scheduled minutes and load still include the domain.
 
+## Bundled activities (`tasks.event_id`)
+
+Optional `tasks.event_id` FK groups checklist-style sub-activities inside one timed `event`. Many tasks may reference the same event. Sub-activities do not get their own timeline lane; runway and domain planned-task rollups treat the container event as the time holder.
+
+`GET /events/{id}` returns `linked_tasks`. `GET /daily-workspace` returns `bundled_blocks` for timed events on that day with linked tasks.
+
 ## Event block kinds
 
 `events.block_kind` is optional. `NULL` means a normal timed block. The only app-defined value today is `sleep`. Sleep blocks remain busy intervals for runway scheduling but are excluded from per-domain scheduled-minute budgets and from “last activity” for neglect.

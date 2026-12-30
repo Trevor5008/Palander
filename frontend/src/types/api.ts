@@ -57,6 +57,10 @@ export type EventCreate = Omit<EventRead, "id" | "user_id" | "series_id" | "occu
 
 export type EventUpdate = Partial<EventCreate>;
 
+export type EventDetailRead = EventRead & {
+  linked_tasks: TaskRead[];
+};
+
 export type TaskStatus = "active" | "completed" | "cancelled";
 
 export type TaskRead = {
@@ -129,11 +133,21 @@ export type ObjectiveActivityItem = {
   scheduled_event_minutes: number;
 };
 
+export type BundledBlockItem = {
+  event_id: number;
+  title: string;
+  start_at: string;
+  end_at: string;
+  domain_id: number;
+  tasks: TaskRead[];
+};
+
 export type DailyWorkspaceRead = {
   date: string;
   today: TaskRead[];
   overdue: TaskRead[];
   completed: TaskRead[];
+  bundled_blocks: BundledBlockItem[];
   domain_coverage: DomainCoverageItem[];
   objective_activity: ObjectiveActivityItem[];
 };

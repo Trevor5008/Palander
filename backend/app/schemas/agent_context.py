@@ -22,6 +22,14 @@ class ContextObjectiveItem(BaseModel):
     target_hours: Decimal | None = None
 
 
+class BundledTaskSnapshot(BaseModel):
+    id: int
+    name: str
+    status: str
+    objective_id: int | None = None
+    estimated_duration_minutes: int | None = None
+
+
 class ContextEventItem(BaseModel):
     id: int
     title: str
@@ -33,6 +41,7 @@ class ContextEventItem(BaseModel):
     buffer_after_mins: int = 0
     objective_ids: list[int] = Field(default_factory=list)
     occurrence_start_at: datetime | None = None
+    linked_tasks: list[BundledTaskSnapshot] = Field(default_factory=list)
 
 
 class SleepContextSnapshot(BaseModel):
@@ -54,6 +63,7 @@ class ContextTaskItem(BaseModel):
     workspace_bucket: WorkspaceTaskBucket
     is_recurring: bool = False
     occurrence_date: date | None = None
+    event_id: int | None = None
 
 
 class LatestEnergySnapshot(BaseModel):

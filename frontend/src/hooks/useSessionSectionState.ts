@@ -5,6 +5,7 @@ const STORAGE_KEY = "palander.dailyExecution.sections";
 export type DailyExecutionSectionId =
   | "domainCoverage"
   | "objectiveActivity"
+  | "timeBlocks"
   | "radar72h"
   | "today"
   | "overdue"
@@ -67,6 +68,7 @@ export function useSessionSectionState(defaults: SectionOpenMap) {
         ...prev,
         domainCoverage: false,
         objectiveActivity: false,
+        timeBlocks: false,
         radar72h: false,
         overdue: false,
         today: true,
