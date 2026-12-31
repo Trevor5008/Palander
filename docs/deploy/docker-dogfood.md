@@ -1,6 +1,6 @@
 # Docker dogfood (24/7 Compose)
 
-Runs the API, PostgreSQL (pgvector), nginx-served production frontend, and daily `pg_dump` backups. Browser auth uses an **HttpOnly session cookie** (same-origin via nginx); the API still accepts `Authorization: Bearer` for scripts and tests.
+Runs the API, PostgreSQL (pgvector), nginx-served production frontend, and daily `pg_dump` backups. Browser auth uses an **HttpOnly session cookie** (same-origin via nginx); the API still accepts `Authorization: Bearer` for scripts and tests. User registration is off by default (`ALLOW_SIGNUP=false`); set `ALLOW_SIGNUP=true` or `SIGNUP_INVITE_TOKEN` on the API service to enable sign-up in the login UI.
 
 ## Prerequisites
 

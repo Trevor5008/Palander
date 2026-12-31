@@ -2,6 +2,12 @@
 
 Canonical entity-relationship reference for Palander **interim sprint** (through Alembic revision **014**). Source of truth: SQLAlchemy models in [`backend/app/models/`](../backend/app/models/) and migrations in [`backend/alembic/versions/`](../backend/alembic/versions/).
 
+## Multi-tenancy
+
+Each row in `users` owns an isolated set of `domains`, `objectives`, `events`, `tasks`, `energy_logs`, `planning_documents`, and `staged_diff_batches` via `user_id` foreign keys. The API never returns another user’s primary keys on authenticated routes (cross-tenant access returns **404**).
+
+New users created through `POST /auth/register` get canonical domains provisioned in application code (see [`user_provisioning.py`](../backend/app/services/user_provisioning.py)); the Alembic **002** seed still creates the shared local `dev` user for development.
+
 ## Entity-relationship diagram
 
 ```mermaid
