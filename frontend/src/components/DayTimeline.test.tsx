@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
-import { cleanup, render, screen } from "@testing-library/react";
+import { act, cleanup, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { DayTimeline } from "./DayTimeline";
 import type { DomainRead, EventRead } from "../types/api";
@@ -92,5 +92,64 @@ describe("DayTimeline overlap lanes", () => {
     const dsaEdit = screen.getByRole("button", { name: /edit dsa practice/i });
     await user.click(dsaEdit);
     expect(onEditEvent).toHaveBeenCalledWith(expect.objectContaining({ id: 2, title: "DSA Practice" }));
+  });
+
+  it("keeps non-zero event geometry when mounted hidden and re-measures on ResizeObserver", () => {
+    let resizeCb: ResizeObserverCallback | null = null;
+    const disconnect = vi.fn();
+    class MockResizeObserver {
+      constructor(cb: ResizeObserverCallback) {
+        resizeCb = cb;
+      }
+      observe() {}
+      unobserve() {}
+      disconnect() {
+        disconnect();
+      }
+    }
+    vi.stubGlobal("ResizeObserver", MockResizeObserver);
+
+    const events = [
+      baseEvent({
+        id: 1,
+        title: "Noon Block",
+        start_at: "2026-06-10T10:00:00",
+        end_at: "2026-06-10T11:00:00",
+      }),
+    ];
+
+    render(
+      <DayTimeline
+        selectedDate={new Date(2026, 5, 10)}
+        events={events}
+        tasks={[]}
+        domains={domains}
+        objectivesById={new Map()}
+        onEditEvent={vi.fn()}
+        onEditTask={vi.fn()}
+        showDayName={false}
+      />,
+    );
+
+    const eventEl = screen.getByText(/noon block/i).closest("[data-lane-column]") as HTMLElement;
+    // In jsdom offsetHeight is 0 (simulating display: none); fallback 40px keeps height > 0
+    expect(parseFloat(eventEl.style.height)).toBe(40);
+    expect(parseFloat(eventEl.style.top)).toBeGreaterThan(0);
+
+    // Simulate switching to the Schedule tab: container becomes visible with 60px hour rows
+    const hourRow = document.querySelector("[data-hour]") as HTMLElement;
+    const scrollContainer = hourRow.parentElement!.parentElement as HTMLDivElement;
+    Object.defineProperty(hourRow, "offsetHeight", { value: 60, configurable: true });
+    Object.defineProperty(scrollContainer, "clientHeight", { value: 400, configurable: true });
+    Object.defineProperty(scrollContainer, "scrollHeight", { value: 1440, configurable: true });
+
+    act(() => {
+      resizeCb?.([], {} as ResizeObserver);
+    });
+
+    expect(parseFloat(eventEl.style.height)).toBe(60);
+    expect(scrollContainer.scrollTop).toBeGreaterThan(0);
+
+    vi.unstubAllGlobals();
   });
 });

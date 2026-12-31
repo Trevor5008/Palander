@@ -9,6 +9,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **Multi-activity bundled time blocks** ([#71](https://github.com/Trevor5008/Palander/issues/71)): one timed event as container with checklist tasks via `tasks.event_id`; `GET /events/{id}` `linked_tasks`, daily workspace `bundled_blocks`, EventModal activities panel, **Time blocks** execution section; Pal `linked_tasks` on events and runway excludes contained task estimates; timeline shows activity count without extra lanes
+- **HEALTH domain, LIFE catch-all, and sleep blocks** ([#70](https://github.com/Trevor5008/Palander/issues/70)): migration **014** (`fitness` → `health`, seed `life` with `exclude_from_neglect`, `events.block_kind` sleep); neglect/budget rules; agent `sleep` snapshot and sleep-aware Pal prompts; frontend domains and EventModal block type
+- **Dynamic Pal schedule horizon** ([#74](https://github.com/Trevor5008/Palander/issues/74)): Daily view passes `focus_date` into `GET /agent/context` and chat; context window is `focus_date ± AGENT_CONTEXT_LOOKBACK_DAYS / HORIZON_DAYS` (Planning still anchors on calendar today); README/data-flow notes
+- **Event ↔ recurring task fulfillment** ([#77](https://github.com/Trevor5008/Palander/issues/77)): `POST /events` and agent event CREATE auto-complete exactly one matching same-day task (recurring uses occurrence scope); Pal normalizes recurring task completion ops
 - **Pal voice prompting** ([#58](https://github.com/Trevor5008/Palander/issues/58)): toggle mic in Planning composer (Web Speech API) with live transcript into draft, permission/error fallback, and Vitest coverage
 - **VPS HTTPS deployment (Caddy + prod Compose)** ([#57](https://github.com/Trevor5008/Palander/issues/57)): `deploy/Caddyfile`, `deploy/compose.prod.yml`, `prod` profile (Caddy 80/443 → `web`, no public `:8000`/`:8080`), API cookie/CORS env from `docker-compose.env`; [`docs/deploy-vps.md`](docs/deploy-vps.md)
 - **Hermes ↔ Palander API + MCP** ([#35](https://github.com/Trevor5008/Palander/issues/35)): optional `PALANDER_SERVICE_TOKEN` + `PALANDER_SERVICE_USER_ID` with `X-API-Key` auth; `GET /agent/context`; persisted `staged_diff_batches` with `GET/POST/PATCH /agent/batches` (Pal chat + Hermes stage into diff manifest); stdio MCP server under [`mcp/palander/`](mcp/palander/)
@@ -34,6 +38,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **Daily schedule empty on first mount** ([#80](https://github.com/Trevor5008/Palander/issues/80)): stable date/range keys in `useEntriesRange` and ignore stale responses so today’s events load without changing days
 - **Timeline overlapping events** ([#73](https://github.com/Trevor5008/Palander/issues/73)): concurrent timed events and tasks render in side-by-side lanes on day/week views (all blocks stay clickable); taller hour rows (`VISIBLE_HOUR_COUNT` 12)
 - **Pal bundled multi-event prompts** ([#64](https://github.com/Trevor5008/Palander/issues/64)): system instructions decompose multi-clause timelines into one staged op per activity; golden eval for retrospective Uber + sleep pair
 - **Pal completed time blocks** ([#63](https://github.com/Trevor5008/Palander/issues/63)): agent context tags tasks as today/overdue/upcoming; Pal may stage `create_event` plus matching `update_task` completion when logging finished work (not for future blocks)

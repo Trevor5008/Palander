@@ -9,7 +9,8 @@ import {
 import { getTimedSegmentBounds } from "./eventSegments";
 
 export function measureRowHeight(container: HTMLDivElement): number {
-  return container.querySelector<HTMLElement>("[data-hour]")?.offsetHeight ?? 40;
+  const measured = container.querySelector<HTMLElement>("[data-hour]")?.offsetHeight;
+  return measured && measured > 0 ? measured : 40;
 }
 
 export function scrollTimelineToTime(

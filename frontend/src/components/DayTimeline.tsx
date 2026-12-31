@@ -1,5 +1,5 @@
 import { PencilSquareIcon } from "@heroicons/react/24/outline";
-import { useLayoutEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { CurrentTimeIndicator } from "./CurrentTimeIndicator";
 import { domainDotClassById, getDomainClassesById } from "../constants/domainColors";
 import {
@@ -56,6 +56,7 @@ export function DayTimeline({
   const now = useCurrentTime();
   const scrollRef = useRef<HTMLDivElement>(null);
   const [rowHeight, setRowHeight] = useState(40);
+  const pendingVisibleScrollRef = useRef(false);
   const isToday = isSameDay(selectedDate, now);
 
   const dayEvents = getEventsForDay(events, selectedDate);
@@ -83,6 +84,14 @@ export function DayTimeline({
 
     setRowHeight(measureRowHeight(container));
 
+    // When mounted inside a hidden mobile tab (display: none), defer auto-scroll
+    // until ResizeObserver reports non-zero dimensions on tab switch.
+    if (container.clientHeight === 0) {
+      pendingVisibleScrollRef.current = isToday;
+      return;
+    }
+
+    pendingVisibleScrollRef.current = false;
     if (isToday) {
       scrollTimelineToTime(container, now.getHours(), now.getMinutes());
       return;
@@ -90,6 +99,24 @@ export function DayTimeline({
 
     container.scrollTop = 0;
   }, [selectedDate, isToday, now.getHours(), now.getMinutes()]);
+
+  useEffect(() => {
+    const container = scrollRef.current;
+    if (!container || typeof ResizeObserver === "undefined") return;
+
+    const observer = new ResizeObserver(() => {
+      if (container.clientHeight <= 0) return;
+      const nextHeight = measureRowHeight(container);
+      setRowHeight((prev) => (prev === nextHeight ? prev : nextHeight));
+      if (pendingVisibleScrollRef.current) {
+        pendingVisibleScrollRef.current = false;
+        scrollTimelineToTime(container, now.getHours(), now.getMinutes());
+      }
+    });
+
+    observer.observe(container);
+    return () => observer.disconnect();
+  }, [now]);
 
   function objectiveLabels(objectiveIds: number[]): string | null {
     const labels = objectiveIds

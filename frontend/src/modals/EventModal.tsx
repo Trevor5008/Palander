@@ -481,8 +481,8 @@ export function EventModal({
     <Dialog open={showAddEventModal} onClose={onClose} className="relative z-50">
       <div className="fixed inset-0 bg-black/30 backdrop-blur-sm" aria-hidden="true" />
 
-      <div className="fixed inset-0 flex items-center justify-center p-4">
-        <DialogPanel className="w-full max-w-md rounded-lg border border-border bg-surface p-5 shadow-xl">
+      <div className="fixed inset-0 flex items-center justify-center overflow-y-auto p-3 sm:p-4">
+        <DialogPanel className="my-auto max-h-[calc(100dvh-1.5rem)] w-full max-w-md overflow-y-auto overscroll-contain rounded-lg border border-border bg-surface p-4 shadow-xl sm:max-h-[90dvh] sm:p-5">
           <div className="mb-4 flex items-start justify-between gap-4">
             <DialogTitle className="sr-only">
               {isEditMode ? "Edit entry" : "Add entry"}
