@@ -1,0 +1,20 @@
+{
+  "source_reply": "Staged a portfolio polish task for this afternoon—open the diff manifest to preview before applying.",
+  "source": "demo_seed",
+  "operations": [
+    {
+      "entity": "task",
+      "op": "CREATE",
+      "client_ref": "demo-polish-readme",
+      "data": {
+        "name": "Polish README screenshots",
+        "due_time": "15:00:00",
+        "domain_slug": "career",
+        "estimated_duration_minutes": 45,
+        "status": "active",
+        "is_recurring": false,
+        "overdue_policy": "keep_overdue"
+      }
+    }
+  ]
+}

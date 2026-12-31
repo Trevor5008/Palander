@@ -34,13 +34,28 @@ cd frontend && npm ci && npm run dev
 | View | Screenshot |
 |------|------------|
 | [Walkthrough + GIF](docs/demo/walkthrough.md) | [`walkthrough.gif`](docs/demo/images/walkthrough.gif) |
-| Planning | [`planning.png`](docs/demo/images/planning.png) |
+| Planning (objectives) | [`planning.png`](docs/demo/images/planning.png) |
+| Pal (Planning) | [`pal-planning.png`](docs/demo/images/pal-planning.png) |
+| Diff manifest | [`diff-manifest.png`](docs/demo/images/diff-manifest.png) |
 | Recurring task modal | [`recurrence.png`](docs/demo/images/recurrence.png) |
 | Schedule import (paste) | [`schedule-import.png`](docs/demo/images/schedule-import.png) |
+| Mobile daily | [`mobile-daily.png`](docs/demo/images/mobile-daily.png) |
+| Mobile monthly | [`mobile-month.png`](docs/demo/images/mobile-month.png) |
 
-Default UI theme is **dark**; use the header control for light or system. Re-capture demo media after theme changes ([`docs/demo/CAPTURE.md`](docs/demo/CAPTURE.md)).
+Default UI theme is **dark**; use the header control for light or system. Re-capture demo media after theme changes ([`docs/demo/CAPTURE.md`](docs/demo/CAPTURE.md)). Demo anchor date: **`2026-12-16`** ([`backend/fixtures/demo/profile.json`](backend/fixtures/demo/profile.json)).
 
 Engineering narrative (portfolio source): [`docs/portfolio-case-study.md`](docs/portfolio-case-study.md).
+
+### Architecture highlights (interim sprint)
+
+| Area | Behavior | Evidence |
+|------|----------|----------|
+| **Pal co-pilot** | Bounded schedule context → Gemini chat → `ScheduleDiffBatch`; preview/commit in UI diff manifest | [`docs/data-flow.md`](docs/data-flow.md#agent-chat--schedule-diff-interim) |
+| **Syllabus RAG** | PDF/paste ingest, pgvector hybrid retrieval into chat context | [`docs/schema.md`](docs/schema.md), migration 012 |
+| **Golden eval** | Offline JSON fixtures for agent parse/shape; CI `pytest` (no live API keys) | [`docs/testing/agent-golden-eval.md`](docs/testing/agent-golden-eval.md) |
+| **Hermes MCP** | stdio tools read context and stage batches; commits only in Palander UI | [`mcp/palander/README.md`](mcp/palander/README.md) |
+| **Mobile PWA** | Installable shell; monthly dot grid on phones; online-only API | [`docs/demo/walkthrough.md`](docs/demo/walkthrough.md) § Mobile |
+| **Telemetry** | Energy check-in, 72h task radar, domain neglect badges | [`docs/data-flow.md`](docs/data-flow.md) |
 
 ## Table of contents
 

@@ -11,4 +11,5 @@ echo "Seeding demo dataset (API container DB)..."
 docker compose exec -T api python -m app.demo_seed
 
 echo "Start the UI: cd frontend && npm ci && npm run dev"
-echo "Open: http://localhost:5173/?date=2026-10-28  (login dev / dev)"
+ANCHOR="$(python3 -c "import json; print(json.load(open('backend/fixtures/demo/profile.json'))['anchor_date'])")"
+echo "Open: http://localhost:5173/?date=${ANCHOR}  (login dev / dev)"

@@ -1,10 +1,10 @@
 #!/usr/bin/env node
 /**
- * Capture README demo images + walkthrough GIF (1440×900, dark theme).
+ * Capture README demo images + walkthrough GIF (1440×900 desktop, iPhone 13 mobile).
  * Requires: API :8000, Vite :5173, demo seed applied.
  * Run: cd frontend && node scripts/capture_demo_preview.mjs
  */
-import { chromium } from "playwright";
+import { chromium, devices } from "playwright";
 import { mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { spawnSync } from "node:child_process";
 import path from "node:path";
@@ -16,7 +16,10 @@ const OUT = path.join(REPO, "docs/demo/images");
 const TMP = path.join(REPO, ".tmp/demo-gif-frames");
 /** Use localhost (not 127.0.0.1) — API CORS allows `http://localhost:5173` only */
 const BASE = process.env.PALANDER_UI_URL ?? "http://localhost:5173";
-const DATE = "2026-10-28";
+const PROFILE = JSON.parse(
+  readFileSync(path.join(REPO, "backend/fixtures/demo/profile.json"), "utf8"),
+);
+const DATE = PROFILE.anchor_date;
 const VIEWPORT = { width: 1440, height: 900 };
 const PASTE_SAMPLE = readFileSync(
   path.join(REPO, "backend/fixtures/demo/schedule_import.txt"),
@@ -27,7 +30,7 @@ async function login(page) {
   await page.goto(`${BASE}/login`, { waitUntil: "networkidle" });
   await page.locator('input[autocomplete="username"]').fill("dev");
   await page.locator('input[autocomplete="current-password"]').fill("dev");
-  await page.getByRole("button", { name: /^Sign in/ }).click();
+  await page.locator("form").getByRole("button", { name: /^Sign in/i }).click();
   await page.waitForURL((u) => !u.pathname.includes("/login"), { timeout: 30_000 });
   await page.waitForLoadState("networkidle");
 }
@@ -47,7 +50,15 @@ async function frame(page, index) {
 
 function buildGif() {
   const listFile = path.join(TMP, "giflist.txt");
-  const frames = ["hero.png", "planning.png", "recurrence.png", "schedule-import.png"]
+  const frames = [
+    "hero.png",
+    "planning.png",
+    "pal-planning.png",
+    "diff-manifest.png",
+    "recurrence.png",
+    "schedule-import.png",
+    "mobile-month.png",
+  ]
     .map((name) => path.join(OUT, name))
     .filter((p) => {
       try {
@@ -93,26 +104,27 @@ function buildGif() {
   console.log("wrote", gifOut);
 }
 
-async function main() {
-  mkdirSync(OUT, { recursive: true });
-  rmSync(TMP, { recursive: true, force: true });
-  mkdirSync(TMP, { recursive: true });
+async function darkInitScript(page) {
+  await page.addInitScript(() => {
+    localStorage.setItem("palander-theme", "dark");
+    document.documentElement.dataset.theme = "dark";
+  });
+}
 
-  const browser = await chromium.launch({ headless: true });
+async function captureDesktop(browser) {
   const context = await browser.newContext({
     viewport: VIEWPORT,
     deviceScaleFactor: 1,
   });
   const page = await context.newPage();
-  await page.addInitScript(() => {
-    localStorage.setItem("palander-theme", "dark");
-    document.documentElement.dataset.theme = "dark";
-  });
-
+  await darkInitScript(page);
   await login(page);
 
   await page.goto(`${BASE}/?date=${DATE}`, { waitUntil: "networkidle" });
-  await page.getByRole("heading", { name: "Daily execution" }).waitFor({
+  await page.getByRole("tab", { name: "Daily execution" }).waitFor({
+    timeout: 30_000,
+  });
+  await page.getByText("Ship demo walkthrough", { exact: true }).first().waitFor({
     timeout: 30_000,
   });
   await shot(page, "hero.png");
@@ -121,13 +133,24 @@ async function main() {
 
   await page.goto(`${BASE}/planning`, { waitUntil: "networkidle" });
   await page.getByRole("heading", { name: "Planning" }).waitFor({ timeout: 15_000 });
-  await page.getByRole("button", { name: "Objectives" }).click();
   await page
-    .getByRole("button", { name: "Objectives" })
-    .waitFor({ state: "visible" });
+    .getByRole("heading", { name: "Live Objectives Board" })
+    .waitFor({ timeout: 15_000 });
   await page.waitForTimeout(800);
   await shot(page, "planning.png");
   await frame(page, 1);
+
+  await page.getByRole("heading", { name: "Pal", exact: true }).waitFor({
+    timeout: 15_000,
+  });
+  await page.waitForTimeout(500);
+  await shot(page, "pal-planning.png");
+  await frame(page, 2);
+
+  await page.getByRole("button", { name: /Diff manifest/ }).waitFor({ timeout: 15_000 });
+  await page.waitForTimeout(400);
+  await shot(page, "diff-manifest.png");
+  await frame(page, 3);
 
   await page.goto(`${BASE}/?date=${DATE}`, { waitUntil: "networkidle" });
   const eventBlock = page.locator('[role="button"]', {
@@ -139,21 +162,52 @@ async function main() {
   await page.locator("#domain").waitFor({ timeout: 15_000 });
   await page.waitForTimeout(400);
   await shot(page, "recurrence.png");
-  await frame(page, 2);
+  await frame(page, 4);
   await page.keyboard.press("Escape");
   await page.locator("#domain").waitFor({ state: "hidden", timeout: 5000 }).catch(() => {});
 
   await page.goto(`${BASE}/monthly?date=${DATE}`, { waitUntil: "networkidle" });
   await page.getByRole("button", { name: /Import schedule/i }).click();
-  await page
-    .getByRole("heading", { name: "Import schedule" })
-    .waitFor({ timeout: 15_000 });
+  await page.getByRole("heading", { name: "Import schedule" }).waitFor({ timeout: 15_000 });
   await page.getByRole("button", { name: "Paste text" }).click();
   await page.locator("textarea").first().fill(PASTE_SAMPLE);
   await page.waitForTimeout(500);
   await shot(page, "schedule-import.png");
-  await frame(page, 3);
+  await frame(page, 5);
 
+  await context.close();
+}
+
+async function captureMobile(browser) {
+  const iphone = devices["iPhone 13"];
+  const context = await browser.newContext({
+    ...iphone,
+  });
+  const page = await context.newPage();
+  await darkInitScript(page);
+  await login(page);
+
+  await page.goto(`${BASE}/?date=${DATE}`, { waitUntil: "networkidle" });
+  await page.getByRole("tab", { name: "Schedule" }).waitFor({ timeout: 20_000 });
+  await page.waitForTimeout(400);
+  await shot(page, "mobile-daily.png");
+
+  await page.goto(`${BASE}/monthly?date=${DATE}`, { waitUntil: "networkidle" });
+  await page.getByRole("grid").first().waitFor({ timeout: 20_000 });
+  await page.waitForTimeout(600);
+  await shot(page, "mobile-month.png");
+
+  await context.close();
+}
+
+async function main() {
+  mkdirSync(OUT, { recursive: true });
+  rmSync(TMP, { recursive: true, force: true });
+  mkdirSync(TMP, { recursive: true });
+
+  const browser = await chromium.launch({ headless: true });
+  await captureDesktop(browser);
+  await captureMobile(browser);
   await browser.close();
   buildGif();
 }
