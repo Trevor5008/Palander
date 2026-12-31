@@ -16,6 +16,9 @@ env/
 # Local tooling (e.g. portable gh)
 .tools/
 
+# Demo capture temp frames
+.tmp/
+
 # Node
 node_modules/
 *.tsbuildinfo

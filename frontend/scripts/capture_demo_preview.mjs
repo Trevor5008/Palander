@@ -48,9 +48,26 @@ async function frame(page, index) {
   return file;
 }
 
+/** Fit any screenshot into a fixed 16:9 canvas (dark letterbox) so concat GIF frames are not stretched. */
+const GIF_W = 1280;
+const GIF_H = 720;
+const GIF_PAD = "0x12141a";
+const GIF_SCALE_PAD = `scale=${GIF_W}:${GIF_H}:force_original_aspect_ratio=decrease,pad=${GIF_W}:${GIF_H}:(ow-iw)/2:(oh-ih)/2:color=${GIF_PAD}`;
+
+function normalizeGifFrame(sourcePath, destPath) {
+  const r = spawnSync(
+    "ffmpeg",
+    ["-y", "-i", sourcePath, "-vf", GIF_SCALE_PAD, destPath],
+    { stdio: "pipe", encoding: "utf8" },
+  );
+  if (r.status !== 0) {
+    throw new Error(`ffmpeg normalize failed for ${sourcePath}: ${r.stderr}`);
+  }
+}
+
 function buildGif() {
   const listFile = path.join(TMP, "giflist.txt");
-  const frames = [
+  const frameNames = [
     "hero.png",
     "planning.png",
     "pal-planning.png",
@@ -58,7 +75,8 @@ function buildGif() {
     "recurrence.png",
     "schedule-import.png",
     "mobile-month.png",
-  ]
+  ];
+  const sources = frameNames
     .map((name) => path.join(OUT, name))
     .filter((p) => {
       try {
@@ -69,14 +87,20 @@ function buildGif() {
       }
     });
 
-  if (frames.length < 2) {
+  if (sources.length < 2) {
     console.warn("skip GIF — not enough frames");
     return;
   }
 
-  const body = frames
+  const normalized = sources.map((src, i) => {
+    const dest = path.join(TMP, `gif-normalized-${String(i).padStart(2, "0")}.png`);
+    normalizeGifFrame(src, dest);
+    return dest;
+  });
+
+  const body = normalized
     .flatMap((f) => [`file '${f.replace(/'/g, "'\\''")}'`, "duration 2"])
-    .concat([`file '${frames.at(-1).replace(/'/g, "'\\''")}'`])
+    .concat([`file '${normalized.at(-1).replace(/'/g, "'\\''")}'`])
     .join("\n");
   writeFileSync(listFile, body);
 
@@ -92,7 +116,7 @@ function buildGif() {
       "-i",
       listFile,
       "-vf",
-      "fps=2,scale=1280:-1:flags=lanczos,split[s0][s1];[s0]palettegen=256[p];[s1][p]paletteuse",
+      `fps=2,split[s0][s1];[s0]palettegen=256[p];[s1][p]paletteuse`,
       gifOut,
     ],
     { stdio: "inherit" },
@@ -132,6 +156,10 @@ async function captureDesktop(browser) {
   await frame(page, 0);
 
   await page.goto(`${BASE}/planning`, { waitUntil: "networkidle" });
+  await page.waitForResponse(
+    (r) => r.url().includes("/agent/batches") && r.ok(),
+    { timeout: 30_000 },
+  );
   await page.getByRole("heading", { name: "Planning" }).waitFor({ timeout: 15_000 });
   await page
     .getByRole("heading", { name: "Live Objectives Board" })
@@ -147,7 +175,14 @@ async function captureDesktop(browser) {
   await shot(page, "pal-planning.png");
   await frame(page, 2);
 
-  await page.getByRole("button", { name: /Diff manifest/ }).waitFor({ timeout: 15_000 });
+  const diffManifest = page.getByRole("button", { name: /Diff manifest.*1 staged batch/i });
+  await diffManifest.waitFor({ timeout: 15_000 });
+  if ((await diffManifest.getAttribute("aria-expanded")) !== "true") {
+    await diffManifest.click();
+  }
+  await page.getByText(/Staged a portfolio polish task/i).waitFor({ timeout: 15_000 });
+  await page.getByRole("button", { name: "Preview" }).scrollIntoViewIfNeeded();
+  await page.waitForTimeout(400);
   await page.waitForTimeout(400);
   await shot(page, "diff-manifest.png");
   await frame(page, 3);
@@ -212,7 +247,17 @@ async function main() {
   buildGif();
 }
 
-main().catch((err) => {
-  console.error(err);
-  process.exit(1);
-});
+if (process.argv.includes("--gif-only")) {
+  mkdirSync(TMP, { recursive: true });
+  try {
+    buildGif();
+  } catch (err) {
+    console.error(err);
+    process.exit(1);
+  }
+} else {
+  main().catch((err) => {
+    console.error(err);
+    process.exit(1);
+  });
+}

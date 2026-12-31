@@ -28,7 +28,7 @@ Assets live in [`images/`](images/):
 | `schedule-import.png` | Monthly schedule import (paste text) |
 | `mobile-daily.png` | Daily — phone tabs (Schedule / Tasks / Pal) |
 | `mobile-month.png` | Monthly — dot grid + day list |
-| `walkthrough.gif` | hero → planning → Pal → diff manifest → recurrence → import → mobile month |
+| `walkthrough.gif` | hero → planning → Pal → diff manifest → recurrence → import → mobile month (each frame letterboxed to 1280×720 so portrait mobile is not stretched) |
 
 **Capture commit:** document `git rev-parse HEAD` on the branch you merge after re-capture (images captured against seeded DB at anchor `2026-12-16`).
 
