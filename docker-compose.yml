@@ -37,6 +37,8 @@ services:
       CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:5173}
       AUTH_COOKIE_SECURE: ${AUTH_COOKIE_SECURE:-false}
       AUTH_COOKIE_SAMESITE: ${AUTH_COOKIE_SAMESITE:-lax}
+      ALLOW_SIGNUP: ${ALLOW_SIGNUP:-false}
+      SIGNUP_INVITE_TOKEN: ${SIGNUP_INVITE_TOKEN:-}
     depends_on:
       db:
         condition: service_healthy
