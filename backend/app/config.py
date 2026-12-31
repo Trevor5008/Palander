@@ -36,6 +36,9 @@ class Settings(BaseSettings):
     palander_service_token: str | None = None
     palander_service_user_id: int | None = None
 
+    allow_signup: bool = False
+    signup_invite_token: str | None = None
+
     @property
     def cors_origins_list(self) -> list[str]:
         return [origin.strip() for origin in self.cors_origins.split(",") if origin.strip()]

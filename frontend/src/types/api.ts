@@ -212,6 +212,19 @@ export type LoginResponse = {
   token_type: string;
 };
 
+export type RegistrationMode = "disabled" | "open" | "invite";
+
+export type RegistrationInfoRead = {
+  mode: RegistrationMode;
+};
+
+export type RegisterRequest = {
+  username: string;
+  email: string;
+  password: string;
+  invite_token?: string | null;
+};
+
 export type UserRead = {
   id: number;
   username: string;

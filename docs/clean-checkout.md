@@ -30,6 +30,10 @@ curl -sf http://localhost:8000/health
 curl -sf -X POST http://localhost:8000/auth/login \
   -H 'Content-Type: application/json' \
   -d '{"username":"dev","password":"dev"}'
+# Response sets HttpOnly palander_session cookie (body: authenticated + token_type cookie)
+
+curl -sf http://localhost:8000/auth/registration
+# {"mode":"disabled"} unless ALLOW_SIGNUP or SIGNUP_INVITE_TOKEN is set in backend/.env
 ```
 
 Frontend (separate terminal):
@@ -43,12 +47,22 @@ npm run dev
 
 Open http://localhost:5173 → log in as `dev` / `dev` → **Daily** view should load (timeline + execution pane).
 
-Optional API check after login:
+Optional API check after login (cookie jar or Bearer from test helpers):
 
 ```bash
-TOKEN="<paste access_token>"
-curl -sf "http://localhost:8000/daily-workspace?date=$(date +%F)" \
-  -H "Authorization: Bearer $TOKEN"
+# Cookie session (browser does this automatically via credentials: include)
+curl -sf -c /tmp/pal-cookies -b /tmp/pal-cookies -X POST http://localhost:8000/auth/login \
+  -H 'Content-Type: application/json' -d '{"username":"dev","password":"dev"}'
+curl -sf -b /tmp/pal-cookies "http://localhost:8000/daily-workspace?date=$(date +%F)"
+curl -sf -b /tmp/pal-cookies http://localhost:8000/auth/me
+```
+
+To exercise **sign-up**: add `ALLOW_SIGNUP=true` to `backend/.env`, restart `docker compose`, open `/login` → **Create account**, or:
+
+```bash
+curl -sf -X POST http://localhost:8000/auth/register \
+  -H 'Content-Type: application/json' \
+  -d '{"username":"alice","email":"alice@example.com","password":"password12"}'
 ```
 
 Teardown: `docker compose down -v`
@@ -100,7 +114,8 @@ docker compose up -d --build --wait && curl -f http://localhost:8000/health
 | `npm run build` | Pass |
 | `docker compose up --build --wait` | Pass |
 | `GET /health` | `{"status":"ok","version":"0.13.0"}` |
-| `POST /auth/login` (`dev`/`dev`) | Access token returned |
+| `POST /auth/login` (`dev`/`dev`) | Session cookie set; `authenticated: true` |
+| `GET /auth/registration` | `mode: disabled` with default env |
 | `GET /daily-workspace` (authenticated) | JSON with `today` / `overdue` / `completed` |
 
 ## Demo dataset (PAL-S1-003)

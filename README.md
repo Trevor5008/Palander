@@ -17,6 +17,7 @@ Palander is a personal **execution planner**: organize work by **Domains** and *
 - **Calendar views** — daily, weekly, and monthly grids with domain-colored entries; concurrent timed blocks stay side-by-side and clickable on day/week timelines
 - **Recurring events and tasks** — daily, weekly, or monthly patterns with custom intervals (RRULE-backed); per-occurrence complete, move, skip, and edit scopes
 - **Schedule import** — paste or PDF import for recurring class schedules (FIU profile)
+- **Multi-tenant auth** — per-user schedules (`user_id` on all resources); optional gated sign-up (`ALLOW_SIGNUP` or invite token) with starter domains provisioned on register ([#69](https://github.com/Trevor5008/Palander/issues/69))
 
 ## Demo
 
@@ -73,7 +74,7 @@ Release history: [`CHANGELOG.md`](CHANGELOG.md).
 
 ## Data flow
 
-The React UI talks to FastAPI over JWT. See [`docs/data-flow.md`](docs/data-flow.md).
+The React UI talks to FastAPI with **cookie session auth** (and Bearer JWT in tests/scripts). See [`docs/data-flow.md`](docs/data-flow.md).
 
 ## Tech Stack
 
@@ -180,9 +181,31 @@ Use `npm install` only when changing `package.json`; otherwise prefer `npm ci` f
 
 Dev server: http://localhost:5173 → API at `VITE_API_URL` (default http://localhost:8000). Unit tests: [Tests and lint checks](#tests-and-lint-checks).
 
-**Local development credentials only** — seeded user `dev` / `dev`. Do **not** use these in deployed environments; set a strong `JWT_SECRET` and proper user accounts in production.
+**Local development credentials only** — seeded user `dev` / `dev` (from Alembic seed migration). Do **not** use these in deployed environments; set a strong `JWT_SECRET` and disable or tightly gate public registration.
 
-After login in the browser, the API sets an **HttpOnly session cookie**; dev (`localhost:5173` → API) and dogfood (same-origin via nginx) send `credentials: include` on fetch. Scripts and tests may still use `Authorization: Bearer <jwt>`.
+After login or register in the browser, the API sets an **HttpOnly session cookie**; dev (`localhost:5173` → API) and dogfood (same-origin via nginx) send `credentials: include` on fetch. Scripts and tests may still use `Authorization: Bearer <jwt>`.
+
+### Authentication and sign-up
+
+| Endpoint | Purpose |
+|----------|---------|
+| `POST /auth/login` | Username + password → session cookie |
+| `POST /auth/logout` | Clear session cookie |
+| `GET /auth/me` | Current user (requires session or Bearer) |
+| `GET /auth/registration` | Public: `mode` is `disabled`, `open`, or `invite` (drives login UI) |
+| `POST /auth/register` | Create account + provision domains → session cookie (gated) |
+
+**Registration gating** ([`backend/.env.example`](backend/.env.example)):
+
+| `ALLOW_SIGNUP` | `SIGNUP_INVITE_TOKEN` | Who can register |
+|----------------|----------------------|------------------|
+| `true` | (ignored) | Anyone (open sign-up) |
+| `false` | set | Only callers with matching `invite_token` in JSON body |
+| `false` | unset | Nobody (`403`; default for production) |
+
+New accounts receive domains `career`, `health`, `finances`, `school`, and `life` (`life` excluded from neglect telemetry). API routes scope data by authenticated `user_id`; see [`docs/data-flow.md`](docs/data-flow.md#authentication-and-tenancy).
+
+To try sign-up locally: set `ALLOW_SIGNUP=true` in `backend/.env`, restart the API, open `/login` → **Create account**.
 
 ## CI/CD
 

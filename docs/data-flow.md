@@ -2,6 +2,30 @@
 
 How events, tasks, and objectives move between the React UI, FastAPI API, and PostgreSQL (v0.13.0+). Browser auth uses an HttpOnly session cookie (`POST /auth/login`); scripts/tests may use Bearer JWT.
 
+## Authentication and tenancy
+
+Browsers authenticate with an **HttpOnly** session cookie set by `POST /auth/login` or `POST /auth/register`. Pytest and automation use `Authorization: Bearer <jwt>` (or Hermes `X-API-Key` when configured). Every resource router resolves `user_id` from the session and filters reads/writes to that tenant.
+
+### Registration (#69)
+
+`GET /auth/registration` (no auth) returns `{ "mode": "disabled" | "open" | "invite" }` for the login page—never exposes the invite secret.
+
+`POST /auth/register` body: `username`, `email`, `password` (min 8 chars), optional `invite_token`.
+
+| `ALLOW_SIGNUP` | `SIGNUP_INVITE_TOKEN` | `mode` | `POST /auth/register` |
+|----------------|----------------------|--------|------------------------|
+| `true` | any | `open` | Allowed |
+| `false` | set | `invite` | Allowed only if `invite_token` matches |
+| `false` | unset | `disabled` | **403** |
+
+On success: insert `users` row, call domain provisioning (`career`, `health`, `finances`, `school`, `life` with `exclude_from_neglect` on `life`), issue JWT cookie (same shape as login). Conflicts on username/email → **409**.
+
+Env: [`backend/.env.example`](../backend/.env.example) (`ALLOW_SIGNUP`, `SIGNUP_INVITE_TOKEN`). Docker Compose loads `backend/.env` on the `api` service.
+
+### Login UI
+
+[`LoginView`](../frontend/src/pages/LoginView.tsx): sign-in always; **Create account** tab when `mode` is `open` or `invite` (invite field when `invite`). Dev hint `dev` / `dev` only in Vite dev builds.
+
 ## Schema
 
 Entity-relationship reference: [`schema.md`](schema.md).

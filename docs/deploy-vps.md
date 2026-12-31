@@ -40,7 +40,7 @@ Edit **`docker-compose.env`** for production (never commit this file):
 | `AUTH_COOKIE_SAMESITE` | `lax` |
 | `BACKUP_RETAIN_COUNT` | `14` (optional) |
 
-Optional app settings (Gemini, Hermes service token) live in **`backend/.env`** on the VPS—the `api` container loads it via Compose `env_file`. Compose still overrides `DATABASE_URL` and the JWT/cookie variables from `docker-compose.env`.
+Optional app settings (Gemini, Hermes service token, **`ALLOW_SIGNUP`** / **`SIGNUP_INVITE_TOKEN`**) live in **`backend/.env`** on the VPS—the `api` container loads it via Compose `env_file`. Leave `ALLOW_SIGNUP=false` (default) on public hosts unless you intend to offer open registration; use `SIGNUP_INVITE_TOKEN` for invite-only accounts. Compose still overrides `DATABASE_URL` and the JWT/cookie variables from `docker-compose.env`.
 
 ## Deploy / upgrade
 

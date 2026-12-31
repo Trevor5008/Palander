@@ -18,6 +18,8 @@ import type {
   TaskRead,
   TaskUpdate,
   LoginResponse,
+  RegisterRequest,
+  RegistrationInfoRead,
   UserRead,
   ScheduleImportRequest,
   ScheduleImportResult,
@@ -117,6 +119,17 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
 
 export async function fetchHealth(): Promise<{ status: string; version?: string }> {
   return request("/health");
+}
+
+export async function fetchRegistrationInfo(): Promise<RegistrationInfoRead> {
+  return request("/auth/registration");
+}
+
+export async function register(body: RegisterRequest): Promise<LoginResponse> {
+  return request("/auth/register", {
+    method: "POST",
+    body: JSON.stringify(body),
+  });
 }
 
 export async function login(username: string, password: string): Promise<LoginResponse> {

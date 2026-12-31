@@ -7,13 +7,19 @@ import {
   useState,
   type ReactNode,
 } from "react";
-import { fetchCurrentUser, login as apiLogin, logout as apiLogout } from "../api";
-import type { UserRead } from "../types/api";
+import {
+  fetchCurrentUser,
+  login as apiLogin,
+  logout as apiLogout,
+  register as apiRegister,
+} from "../api";
+import type { RegisterRequest, UserRead } from "../types/api";
 
 type AuthContextValue = {
   user: UserRead | null;
   isLoading: boolean;
   login: (username: string, password: string) => Promise<void>;
+  register: (body: RegisterRequest) => Promise<void>;
   logout: () => Promise<void>;
 };
 
@@ -45,6 +51,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setUser(currentUser);
   }, []);
 
+  const register = useCallback(async (body: RegisterRequest) => {
+    await apiRegister(body);
+    const currentUser = await fetchCurrentUser();
+    setUser(currentUser);
+  }, []);
+
   const logout = useCallback(async () => {
     try {
       await apiLogout();
@@ -58,9 +70,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       user,
       isLoading,
       login,
+      register,
       logout,
     }),
-    [user, isLoading, login, logout],
+    [user, isLoading, login, register, logout],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
